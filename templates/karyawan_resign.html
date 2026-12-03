@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS System - Karyawan Resign{% endblock %}
+{% block page_title %}Karyawan Resign{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-user-slash me-2 text-danger"></i>Daftar Karyawan Resign / Nonaktif
+            </h5>
+            <p class="text-muted small mb-0">Arsip karyawan yang sudah resign atau tidak aktif, beserta tanggal resign, alasan, dan opsi reaktivasi.</p>
+        </div>
+        <div class="input-group input-group-sm" style="max-width: 320px;">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            <input type="text" id="resignSearch" class="form-control" placeholder="Cari nama, NIK, jabatan..." oninput="loadResignList()">
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-dark">
+                <tr>
+                    <th class="text-center" style="width: 50px;">No</th>
+                    <th>NIK / NIP</th>
+                    <th>Nama Lengkap</th>
+                    <th>Departemen &amp; Jabatan</th>
+                    <th class="text-center">Status Terakhir</th>
+                    <th class="text-center">Tgl Masuk</th>
+                    <th class="text-center">Tgl Resign</th>
+                    <th>Alasan Resign</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="resignTableBody">
+                <tr><td colspan="9" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat data karyawan resign...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    loadResignList();
+});
+
+async function loadResignList() {
+    const q = encodeURIComponent((document.getElementById('resignSearch')?.value || '').trim());
+    const tbody = document.getElementById('resignTableBody');
+
+    try {
+        const res = await fetch(`/api/karyawan-resign?search=${q}`);
+        const json = await res.json();
+        const rows = (json.success && Array.isArray(json.data)) ? json.data : [];
+
+        if (rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">Belum ada data karyawan resign.</td></tr>`;
+            return;
+        }
+
+        let html = '';
+        rows.forEach((r, idx) => {
+            html += `
+                <tr>
+                    <td class="text-center fw-semibold">${idx + 1}</td>
+                    <td>
+                        <code class="fw-bold text-dark">${r.nik || '-'}</code>
+                        ${r.nip ? `<div class="text-muted" style="font-size:0.72rem;">NIP: ${r.nip}</div>` : ''}
+                    </td>
+                    <td class="fw-bold text-dark">${r.nama_lengkap || '-'}</td>
+                    <td>
+                        <div class="fw-semibold">${r.jabatan || '-'}</div>
+                        <div class="text-muted" style="font-size:0.72rem;">${r.departemen || '-'}</div>
+                    </td>
+                    <td class="text-center"><span class="badge bg-secondary">${r.status_karyawan || '-'}</span></td>
+                    <td class="text-center">${r.tgl_diterima || '-'}</td>
+                    <td class="text-center text-danger fw-semibold">${r.tgl_resign || '-'}</td>
+                    <td>${r.alasan_resign || '-'}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-success fw-semibold py-1 px-2" onclick="aktifkanKembali(${r.id}, '${(r.nama_lengkap || '').replace(/'/g, "\\'")}')">
+                            <i class="fa-solid fa-rotate-left me-1"></i>Aktifkan
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-danger">Gagal memuat data karyawan resign.</td></tr>`;
+    }
+}
+
+async function aktifkanKembali(id, nama) {
+    if (!confirm(`Aktifkan kembali karyawan "${nama}" ke daftar karyawan aktif?`)) return;
+    try {
+        const res = await fetch(`/api/karyawan/${id}/aktifkan-kembali`, { method: 'PUT' });
+        const json = await res.json();
+        alert(json.message);
+        if (json.success) loadResignList();
+    } catch (err) {
+        alert('Gagal mengaktifkan kembali karyawan.');
+    }
+}
+</script>
+{% endblock %}

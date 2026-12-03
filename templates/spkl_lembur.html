@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Surat Perintah Kerja Lembur - PT. Sangwan Dinasindo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f1f5f9; font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; }
+        .sheet { background: #fff; max-width: 1120px; margin: 20px auto; padding: 18px 22px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        .doc-table { width: 100%; border-collapse: collapse; }
+        .doc-table th, .doc-table td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+        .meta-table { border-collapse: collapse; margin-bottom: 8px; }
+        .meta-table td { border: 1px solid #000; padding: 3px 8px; font-weight: 600; }
+        .sign-grid { width: 100%; border-collapse: collapse; }
+        .sign-grid th, .sign-grid td { border: 1px solid #000; padding: 3px 6px; text-align: center; font-size: 10px; }
+        .sign-space { height: 34px; }
+        .flow-box { border: 1px solid #000; border-radius: 6px; padding: 4px 8px; display: inline-block; font-size: 10px; font-weight: 600; background: #fff; }
+        @media print {
+            body { background: #fff; margin: 0; }
+            .no-print { display: none !important; }
+            .sheet { box-shadow: none; margin: 0; max-width: 100%; padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container py-2 no-print">
+    <div class="card p-3 shadow-sm border-0 rounded-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">Dari Tanggal</label>
+                <input type="date" id="tglAwal" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">Sampai Tanggal</label>
+                <input type="date" id="tglAkhir" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-6 d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="setAkhirBulan(28)">Preset Tgl 28</button>
+                <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="setAkhirBulan(29)">Preset Tgl 29</button>
+                <button class="btn btn-primary btn-sm fw-bold" onclick="loadSpkl()">Tampilkan</button>
+                <button class="btn btn-success btn-sm fw-bold" onclick="window.print()">Cetak Form SPKL</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sheet" id="spklSheet">
+    <div class="d-flex justify-content-between align-items-start mb-1">
+        <div>
+            <div class="fw-bold fs-6">PT. SANGWAN DINASINDO</div>
+            <div class="fst-italic">HRD Dept.</div>
+        </div>
+        <div class="text-start" style="min-width: 210px;">
+            <div>No. Dok. &nbsp;: <strong>006/FM/HR-HR/ALL</strong></div>
+            <div>Revisi &nbsp;&nbsp;&nbsp;&nbsp;: <strong>00 / 06-Feb-2026</strong></div>
+        </div>
+    </div>
+
+    <h5 class="text-center fw-bold text-decoration-underline my-2">SURAT PERINTAH KERJA LEMBUR</h5>
+
+    <table class="meta-table">
+        <tr>
+            <td>Bagian</td>
+            <td id="metaBagian">: Office (IT &amp; Exim)</td>
+            <td>Shift</td>
+            <td id="metaShift">: -</td>
+        </tr>
+        <tr>
+            <td>Hari/ Tanggal</td>
+            <td colspan="3" id="metaPeriode">: -</td>
+        </tr>
+    </table>
+
+    <table class="doc-table" id="spklMainTable">
+        <thead>
+            <tr class="text-center">
+                <th rowspan="2" style="width: 36px;">No</th>
+                <th rowspan="2" style="width: 130px;">Nama Karyawan</th>
+                <th colspan="3">RENCANA</th>
+                <th rowspan="2" style="width: 65px;">Tanda<br>Tangan</th>
+                <th rowspan="2">Alasan Kerja Lembur</th>
+                <th colspan="3">AKTUAL</th>
+                <th rowspan="2" style="width: 65px;">Tanda<br>Tangan</th>
+                <th rowspan="2" style="width: 90px;">Ket.</th>
+            </tr>
+            <tr class="text-center">
+                <th style="width: 56px;">Mulai</th>
+                <th style="width: 56px;">Selesai</th>
+                <th style="width: 62px;">Jumlah</th>
+                <th style="width: 56px;">Mulai</th>
+                <th style="width: 56px;">Selesai</th>
+                <th style="width: 62px;">Jumlah</th>
+            </tr>
+        </thead>
+        <tbody id="spklRowsBody"></tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2" class="align-top" style="height: 78px;"><strong>Catatan :</strong></td>
+                <td colspan="4" class="p-0">
+                    <div class="px-2 py-1 border-bottom fw-semibold">Tgl :</div>
+                    <table class="sign-grid border-0">
+                        <tr>
+                            <th>Dibuat</th>
+                            <th>Diperiksa</th>
+                            <th>Disetujui</th>
+                        </tr>
+                        <tr>
+                            <td class="sign-space"></td>
+                            <td class="sign-space"></td>
+                            <td class="sign-space"></td>
+                        </tr>
+                        <tr>
+                            <td>Leader</td>
+                            <td>Supervisor</td>
+                            <td>Manager</td>
+                        </tr>
+                    </table>
+                </td>
+                <td colspan="2" class="align-top"><strong>Catatan :</strong></td>
+                <td colspan="4" class="p-0">
+                    <div class="px-2 py-1 border-bottom fw-semibold">Tgl :</div>
+                    <table class="sign-grid border-0">
+                        <tr>
+                            <th>Dibuat</th>
+                            <th>Diperiksa</th>
+                            <th>Disetujui</th>
+                        </tr>
+                        <tr>
+                            <td class="sign-space"></td>
+                            <td class="sign-space"></td>
+                            <td class="sign-space"></td>
+                        </tr>
+                        <tr>
+                            <td>Leader</td>
+                            <td>Supervisor</td>
+                            <td>Manager</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="mt-2 small">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+            <div>
+                <span class="me-2 fw-semibold">Flow Chart :</span>
+                <span class="flow-box">LEADER DEPT.</span> &rarr;
+                <span class="flow-box">SUPERVISOR DEPT.</span> &rarr;
+                <span class="flow-box">MGR PRODUKSI</span> &rarr;
+                <span class="flow-box">PERSONALIA DEPT.</span>
+            </div>
+            <div>
+                1. SPKL dibuat oleh Leader / Dept. Masing- masing.<br>
+                2. Pengajuan paling lambat 2 jam sebelumnya.<br>
+                3. Realisasi SPKL dicheck oleh PA / GA Dept.<br>
+                4. Realisasi Over Time sesuai Absensi
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">Rencana :</span>
+            <span class="flow-box">Isi SPKL</span>
+            <span class="flow-box">Check</span>
+            <span class="flow-box">Approval</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+            <span class="fw-semibold">Realisasi :</span>
+            <span class="flow-box">Realisasi</span> &rarr;
+            <span class="flow-box">Check</span> &rarr;
+            <span class="flow-box">Knowled</span> &rarr;
+            <span class="flow-box">Cross Check</span> &rarr;
+            <span class="flow-box">ACCOUNT DEPT.</span>
+        </div>
+    </div>
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem('hris_user') || '{}');
+
+function setAkhirBulan(hariAkhir) {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const dayStr = String(hariAkhir).padStart(2, '0');
+    document.getElementById('tglAwal').value = `${year}-${month}-01`;
+    document.getElementById('tglAkhir').value = `${year}-${month}-${dayStr}`;
+    loadSpkl();
+}
+
+async function loadSpkl() {
+    const startDate = document.getElementById('tglAwal').value;
+    const endDate = document.getElementById('tglAkhir').value;
+    const qs = new URLSearchParams();
+    if (user.id) qs.set('karyawan_id', user.id);
+    if (startDate) qs.set('start_date', startDate);
+    if (endDate) qs.set('end_date', endDate);
+
+    const res = await fetch(`/api/lembur/spkl?${qs.toString()}`);
+    const json = await res.json();
+    const rows = json.data || [];
+
+    if (rows.length > 0) {
+        document.getElementById('metaBagian').innerText = `: ${rows[0].bagian || 'Office (IT & Exim)'}`;
+        document.getElementById('metaPeriode').innerText = `: ${startDate || ''} s/d ${endDate || rows[rows.length - 1].tanggal}`;
+    }
+
+    const tbody = document.getElementById('spklRowsBody');
+    const minRows = 14;
+    let html = '';
+
+    for (let i = 0; i < Math.max(rows.length, minRows); i++) {
+        const r = rows[i];
+        if (r) {
+            html += `
+                <tr>
+                    <td class="text-center">${i + 1}</td>
+                    <td>${r.nama_lengkap || ''} (${r.tanggal ? String(r.tanggal).slice(5, 10) : ''})</td>
+                    <td class="text-center">${r.rencana_mulai || ''}</td>
+                    <td class="text-center">${r.rencana_selesai || ''}</td>
+                    <td class="text-center">${r.rencana_jumlah || ''}</td>
+                    <td></td>
+                    <td>${r.alasan_lembur || ''}</td>
+                    <td class="text-center">${r.aktual_mulai || ''}</td>
+                    <td class="text-center">${r.aktual_selesai || ''}</td>
+                    <td class="text-center">${r.aktual_jumlah || ''}</td>
+                    <td></td>
+                    <td>${r.keterangan && r.keterangan !== '-' ? r.keterangan : ''}</td>
+                </tr>
+            `;
+        } else {
+            html += `
+                <tr>
+                    <td class="text-center">${i >= rows.length ? '' : i + 1}</td>
+                    <td>&nbsp;</td><td></td><td></td><td></td><td></td>
+                    <td></td><td></td><td></td><td></td><td></td><td></td>
+                </tr>
+            `;
+        }
+    }
+    tbody.innerHTML = html;
+}
+
+document.addEventListener('DOMContentLoaded', () => setAkhirBulan(28));
+</script>
+</body>
+</html>

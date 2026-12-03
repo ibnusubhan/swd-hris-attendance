@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Akun & Hak Akses - HRIS APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f4f7fe;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        .sidebar {
+            width: 250px;
+            min-height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid #e5e9f2;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 20px 14px;
+            z-index: 1000;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 20px 28px;
+        }
+        .brand-title {
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: #1e40af;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 12px 20px;
+        }
+        .nav-link-custom {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            color: #475569;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 500;
+            font-size: 0.92rem;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+        .nav-link-custom:hover, .nav-link-custom.active {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        .topbar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 14px 22px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            margin-bottom: 22px;
+        }
+        .card-main {
+            background: #ffffff;
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+        }
+        .table thead th {
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-weight: 700;
+            font-size: 0.88rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding: 13px 16px;
+        }
+        .table tbody td {
+            padding: 13px 16px;
+            vertical-align: middle;
+            font-size: 0.92rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .badge-role {
+            padding: 5px 11px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.78rem;
+        }
+        @media (max-width: 991.98px) {
+            .sidebar {
+                position: static;
+                width: 100%;
+                min-height: auto;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="brand-title">
+            <i class="bi bi-people-fill fs-4 text-primary"></i>
+            <span>HRIS APP</span>
+        </div>
+        <nav class="nav flex-column">
+            <a href="/dashboard" class="nav-link-custom"><i class="bi bi-pie-chart-fill"></i> Dashboard</a>
+            <a href="/master-karyawan" class="nav-link-custom"><i class="bi bi-person-badge-fill"></i> Master Karyawan</a>
+            <a href="/karyawan-resign" class="nav-link-custom"><i class="bi bi-person-dash"></i> Karyawan Resign</a>
+            <a href="/departemen-jabatan" class="nav-link-custom"><i class="bi bi-diagram-3"></i> Departemen & Jabatan</a>
+            <a href="/absensi-admin" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Absensi</a>
+            <a href="/approval-cuti" class="nav-link-custom"><i class="bi bi-clipboard-check"></i> Approval Cuti & Izin</a>
+            <a href="/manajemen-kontrak" class="nav-link-custom"><i class="bi bi-clock-history"></i> Manajemen Kontrak</a>
+            <a href="/payroll-gaji" class="nav-link-custom"><i class="bi bi-cash-stack"></i> Payroll Gaji</a>
+            <a href="/kpi-admin" class="nav-link-custom"><i class="bi bi-graph-up-arrow"></i> Manajemen KPI</a>
+            <a href="/manajemen-user" class="nav-link-custom active"><i class="bi bi-shield-lock-fill"></i> Manajemen Akun</a>
+        </nav>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <!-- TOPBAR -->
+        <div class="topbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="fw-bold text-secondary mb-0">Manajemen Akun & Hak Akses (RBAC)</h5>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-light text-success border px-3 py-2 rounded-pill">
+                    <i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i> System Online
+                </span>
+                <span class="fw-semibold text-dark small">
+                    {{ currentUser.nama_lengkap if currentUser else 'Superadmin Utama' }}
+                </span>
+                <a href="/logout" class="btn btn-outline-danger btn-sm fw-semibold">
+                    <i class="bi bi-box-arrow-right me-1"></i> Keluar
+                </a>
+            </div>
+        </div>
+
+        <!-- CARD DAFTAR PENGGUNA -->
+        <div class="card card-main p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-people-fill text-primary fs-4"></i>
+                    <h5 class="fw-bold mb-0">Daftar Pengguna & Hak Akses</h5>
+                </div>
+                <button type="button" class="btn btn-primary fw-semibold px-3" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
+                    <i class="bi bi-person-plus-fill me-1"></i> Tambah Akun Baru
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 55px;">#</th>
+                            <th>Username</th>
+                            <th>Nama Lengkap</th>
+                            <th>Role / Hak Akses</th>
+                            <th>Departemen / Keterangan</th>
+                            <th class="text-center" style="width: 190px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyUsers">
+                        {% if users and users.length > 0 %}
+                            {% for u in users %}
+                            {% set roleLower = (u.role or '') | lower %}
+                            <tr>
+                                <td class="text-muted fw-semibold">{{ loop.index }}</td>
+                                <td class="fw-bold text-dark">{{ u.username }}</td>
+                                <td>{{ u.nama_lengkap }}</td>
+                                <td>
+                                    {% if 'superadmin' in roleLower %}
+                                        <span class="badge-role bg-danger text-white">{{ u.role }}</span>
+                                    {% elif 'hrd' in roleLower %}
+                                        <span class="badge-role bg-success text-white">{{ u.role }}</span>
+                                    {% elif 'direktur' in roleLower %}
+                                        <span class="badge-role bg-warning text-dark">{{ u.role }}</span>
+                                    {% elif 'manager' in roleLower %}
+                                        <span class="badge-role bg-primary text-white">{{ u.role }}</span>
+                                    {% elif 'supervisor' in roleLower or 'spv' in roleLower %}
+                                        <span class="badge-role bg-info text-dark">{{ u.role }}</span>
+                                    {% else %}
+                                        <span class="badge-role bg-dark text-white">{{ u.role }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-secondary">{{ u.departemen or '-' }}</td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        <button type="button"
+                                            class="btn btn-outline-warning text-dark btn-sm fw-semibold px-2 btn-edit-user"
+                                            data-id="{{ u.id }}"
+                                            data-username="{{ u.username }}"
+                                            data-nama="{{ u.nama_lengkap }}"
+                                            data-role="{{ u.role }}"
+                                            data-departemen="{{ u.departemen or '-' }}">
+                                            <i class="bi bi-pencil-square me-1"></i> Edit
+                                        </button>
+                                        {% if (u.username | lower) == 'superadmin' %}
+                                            <span class="text-muted small ms-1">Proteksi</span>
+                                        {% else %}
+                                            <button type="button"
+                                                class="btn btn-outline-danger btn-sm fw-semibold px-2 btn-hapus-user"
+                                                data-id="{{ u.id }}"
+                                                data-username="{{ u.username }}">
+                                                <i class="bi bi-trash3 me-1"></i> Hapus
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">Belum ada data pengguna.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH AKUN BARU -->
+    <div class="modal fade" id="modalTambahUser" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-person-plus-fill text-primary me-2"></i>Tambah Akun Baru</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="formTambahUser">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Username Login <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="addUsername" required placeholder="Contoh: spv_produksi">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="addNamaLengkap" required placeholder="Contoh: Budi Santoso">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Role / Hak Akses <span class="text-danger">*</span></label>
+                            <select class="form-select" id="addRole" required>
+                                <option value="Superadmin">Superadmin</option>
+                                <option value="HRD">HRD</option>
+                                <option value="Direktur">Direktur</option>
+                                <option value="Manager">Manager</option>
+                                <option value="Supervisor">Supervisor</option>
+                                <option value="Admin" selected>Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Departemen / Keterangan</label>
+                            <input type="text" class="form-control" id="addDepartemen" placeholder="Contoh: IT / Produksi / DMS">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Password <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="addPassword" required placeholder="Masukkan password akun">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light fw-semibold" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary fw-semibold px-4">Simpan Akun</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT AKUN PENGGUNA -->
+    <div class="modal fade" id="modalEditUser" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square text-warning me-2"></i>Edit Akun Pengguna</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="formEditUser">
+                    <input type="hidden" id="editUserId">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Username Login <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editUsername" required>
+                            <div class="form-text d-none text-warning" id="editSuperadminHint">
+                                Username & Role akun utama superadmin dikunci untuk keamanan sistem.
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editNamaLengkap" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Role / Hak Akses <span class="text-danger">*</span></label>
+                            <select class="form-select" id="editRole" required>
+                                <option value="Superadmin">Superadmin</option>
+                                <option value="HRD">HRD</option>
+                                <option value="Direktur">Direktur</option>
+                                <option value="Manager">Manager</option>
+                                <option value="Supervisor">Supervisor</option>
+                                <option value="Admin">Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Departemen / Keterangan</label>
+                            <input type="text" class="form-control" id="editDepartemen" placeholder="Contoh: IT / DMS">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Password Baru <span class="text-muted fw-normal">(Kosongkan jika tidak ingin mengubah password)</span></label>
+                            <input type="password" class="form-control" id="editPassword" placeholder="Isi hanya jika ingin ganti password">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light fw-semibold" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-warning text-dark fw-semibold px-4">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const modalEditInstance = new bootstrap.Modal(document.getElementById('modalEditUser'));
+
+        document.getElementById('formTambahUser').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                username: document.getElementById('addUsername').value.trim(),
+                nama_lengkap: document.getElementById('addNamaLengkap').value.trim(),
+                role: document.getElementById('addRole').value,
+                departemen: document.getElementById('addDepartemen').value.trim() || '-',
+                password: document.getElementById('addPassword').value.trim()
+            };
+
+            try {
+                const res = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert(data.message || 'Akun berhasil ditambahkan!');
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'Gagal menambah akun.');
+                }
+            } catch (err) {
+                alert('Terjadi kesalahan koneksi ke server.');
+            }
+        });
+
+        document.querySelectorAll('.btn-edit-user').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const userId = btn.dataset.id;
+                const username = btn.dataset.username || '';
+                const namaLengkap = btn.dataset.nama || '';
+                const roleRaw = (btn.dataset.role || 'Admin').trim();
+                const deptRaw = (btn.dataset.departemen || '').trim();
+
+                document.getElementById('editUserId').value = userId;
+                document.getElementById('editUsername').value = username;
+                document.getElementById('editNamaLengkap').value = namaLengkap;
+                document.getElementById('editDepartemen').value = (deptRaw && deptRaw !== '-') ? deptRaw : '';
+                document.getElementById('editPassword').value = '';
+
+                const roleSelect = document.getElementById('editRole');
+                let matched = false;
+                for (const opt of roleSelect.options) {
+                    if (opt.value.toLowerCase() === roleRaw.toLowerCase()) {
+                        roleSelect.value = opt.value;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) {
+                    const customOpt = new Option(roleRaw, roleRaw, true, true);
+                    roleSelect.add(customOpt);
+                }
+
+                const isMainSuperadmin = username.toLowerCase() === 'superadmin';
+                document.getElementById('editUsername').readOnly = isMainSuperadmin;
+                document.getElementById('editRole').disabled = isMainSuperadmin;
+                document.getElementById('editSuperadminHint').classList.toggle('d-none', !isMainSuperadmin);
+
+                modalEditInstance.show();
+            });
+        });
+
+        document.getElementById('formEditUser').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userId = document.getElementById('editUserId').value;
+            const payload = {
+                username: document.getElementById('editUsername').value.trim(),
+                nama_lengkap: document.getElementById('editNamaLengkap').value.trim(),
+                role: document.getElementById('editRole').value,
+                departemen: document.getElementById('editDepartemen').value.trim() || '-',
+                password: document.getElementById('editPassword').value.trim()
+            };
+
+            try {
+                const res = await fetch('/api/users/' + encodeURIComponent(userId), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert(data.message || 'Perubahan akun berhasil disimpan!');
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'Gagal memperbarui akun.');
+                }
+            } catch (err) {
+                alert('Terjadi kesalahan koneksi ke server.');
+            }
+        });
+
+        document.querySelectorAll('.btn-hapus-user').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.id;
+                const username = btn.dataset.username || '';
+                if (!confirm('Yakin ingin menghapus akun "' + username + '"?')) return;
+
+                try {
+                    const res = await fetch('/api/users/' + encodeURIComponent(id), { method: 'DELETE' });
+                    const data = await res.json();
+                    if (data.success) {
+                        alert(data.message || 'Akun berhasil dihapus.');
+                        window.location.reload();
+                    } else {
+                        alert(data.message || 'Gagal menghapus akun.');
+                    }
+                } catch (err) {
+                    alert('Terjadi kesalahan koneksi ke server.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

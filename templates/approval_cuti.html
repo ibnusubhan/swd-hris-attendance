@@ -1,0 +1,701 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS System - Approval Cuti & Izin{% endblock %}
+{% block page_title %}Approval Pengajuan Cuti & Izin Berjenjang{% endblock %}
+
+{% block extra_css %}
+<style>
+    .approval-summary-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .approval-summary-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+    .table-approval thead th {
+        background-color: #1e293b;
+        color: #f8fafc;
+        font-weight: 700;
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.35px;
+        border-bottom: 2px solid #0f172a;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    .table-approval tbody tr:hover {
+        background-color: #f1f5f9;
+    }
+    .table-approval tbody td {
+        vertical-align: middle;
+        font-size: 0.84rem;
+        padding: 0.65rem 0.75rem;
+    }
+    .avatar-initials {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .ket-cell {
+        max-width: 240px;
+        white-space: normal;
+        word-break: break-word;
+        line-height: 1.35;
+    }
+    .nav-tabs .nav-link {
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: #475569;
+        padding: 0.65rem 1.1rem;
+    }
+    .nav-tabs .nav-link.active {
+        color: #0d6efd !important;
+        border-bottom: 3px solid #0d6efd;
+        background: transparent;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- RINGKASAN STATUS PENGAJUAN -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+        <div class="approval-summary-card p-3 border-start border-primary border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-secondary small fw-bold">TOTAL PENGAJUAN</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-primary" id="statTotalPengajuan">0</h4>
+                </div>
+                <span class="badge bg-primary text-white p-2 rounded-3"><i class="fas fa-layer-group fa-lg"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="approval-summary-card p-3 border-start border-warning border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-secondary small fw-bold">MENUNGGU APPROVAL</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-dark" id="statPendingPengajuan">0</h4>
+                </div>
+                <span class="badge bg-warning text-dark p-2 rounded-3"><i class="fas fa-hourglass-half fa-lg"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="approval-summary-card p-3 border-start border-success border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-secondary small fw-bold">DISETUJUI (FINAL)</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-success" id="statApprovedPengajuan">0</h4>
+                </div>
+                <span class="badge bg-success text-white p-2 rounded-3"><i class="fas fa-check-circle fa-lg"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="approval-summary-card p-3 border-start border-danger border-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-secondary small fw-bold">DITOLAK (REJECTED)</div>
+                    <h4 class="fw-bold mb-0 mt-1 text-danger" id="statRejectedPengajuan">0</h4>
+                </div>
+                <span class="badge bg-danger text-white p-2 rounded-3"><i class="fas fa-times-circle fa-lg"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CARD UTAMA APPROVAL -->
+<div class="card stat-card p-4 mb-4 shadow-sm">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="fas fa-clipboard-check text-primary me-2"></i>Daftar Persetujuan Berjenjang
+            </h5>
+            <p class="text-muted small mb-0">Filter, atur jumlah tampil per halaman, dan proses permohonan cuti, sakit, izin, maupun keterlambatan.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1">
+                <label for="pageSizeSelect" class="small fw-semibold text-secondary mb-0 text-nowrap">Tampil:</label>
+                <select id="pageSizeSelect" class="form-select form-select-sm fw-semibold" style="width: auto;" onchange="changeApprovalPageSize()">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                <span class="small text-secondary text-nowrap">baris</span>
+            </div>
+            <button class="btn btn-primary btn-sm fw-semibold px-3" onclick="loadAllApprovalLists()">
+                <i class="fas fa-sync-alt me-1"></i> Muat Ulang
+            </button>
+        </div>
+    </div>
+
+    <!-- TOOLBAR FILTER -->
+    <div class="bg-light rounded-3 p-3 mb-3 border">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold text-dark mb-1">Cari Nama / NIK / Keterangan</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="fas fa-search text-primary"></i></span>
+                    <input type="text" id="filterSearch" class="form-control" placeholder="Ketik nama, NIK, atau alasan..." oninput="applyApprovalFilters()">
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold text-dark mb-1">Status Proses</label>
+                <select id="filterStatus" class="form-select form-select-sm" onchange="applyApprovalFilters()">
+                    <option value="">Semua Status</option>
+                    <option value="PENDING">Menunggu Approval (Pending)</option>
+                    <option value="APPROVED">Selesai Disetujui (Approved)</option>
+                    <option value="REJECTED">Ditolak (Rejected)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold text-dark mb-1">Jenis Pengajuan</label>
+                <select id="filterJenis" class="form-select form-select-sm" onchange="applyApprovalFilters()">
+                    <option value="">Semua Jenis</option>
+                    <option value="Cuti">Cuti (Tahunan / Khusus)</option>
+                    <option value="Sakit">Sakit</option>
+                    <option value="Izin">Izin</option>
+                    <option value="Terlambat">Terlambat</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-grid">
+                <button type="button" class="btn btn-sm btn-dark fw-semibold" onclick="resetApprovalFilters()">
+                    <i class="fas fa-rotate-left me-1"></i> Reset Filter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAV TABS -->
+    <ul class="nav nav-tabs mb-3" id="approvalTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold" id="general-tab" data-bs-toggle="tab" data-bs-target="#generalPane" type="button" role="tab" aria-controls="generalPane" aria-selected="true" onclick="switchApprovalTab('general')">
+                <i class="fas fa-users me-1"></i> Pengajuan Karyawan General
+                <span class="badge bg-primary text-white rounded-pill ms-1" id="countTabGeneral">0</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold" id="supervisor-tab" data-bs-toggle="tab" data-bs-target="#supervisorPane" type="button" role="tab" aria-controls="supervisorPane" aria-selected="false" onclick="switchApprovalTab('supervisor')">
+                <i class="fas fa-user-tie me-1"></i> Pengajuan Supervisor / Leader
+                <span class="badge bg-success text-white rounded-pill ms-1" id="countTabSupervisor">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <!-- TAB CONTENT -->
+    <div class="tab-content" id="approvalTabContent">
+
+        <!-- TAB 1: GENERAL USER -->
+        <div class="tab-pane fade show active" id="generalPane" role="tabpanel" aria-labelledby="general-tab">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle table-approval mb-0">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 185px;">Karyawan</th>
+                            <th class="text-center">Jenis</th>
+                            <th class="text-center">Periode Tanggal</th>
+                            <th class="text-center">Durasi</th>
+                            <th style="min-width: 190px;">Keterangan</th>
+                            <th class="text-center">SPV 1</th>
+                            <th class="text-center">Manager</th>
+                            <th class="text-center">HRD</th>
+                            <th class="text-center" style="min-width: 165px;">Aksi Approval</th>
+                        </tr>
+                    </thead>
+                    <tbody id="generalTableBody">
+                        <tr><td colspan="9" class="text-center py-4 text-muted">Memuat data pengajuan karyawan...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                <small class="text-muted fw-semibold" id="infoGeneralCount">Menampilkan 0 data</small>
+                <nav aria-label="Pagination General">
+                    <ul class="pagination pagination-sm mb-0" id="paginationGeneral"></ul>
+                </nav>
+            </div>
+        </div>
+
+        <!-- TAB 2: SUPERVISOR / LEADER -->
+        <div class="tab-pane fade" id="supervisorPane" role="tabpanel" aria-labelledby="supervisor-tab">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle table-approval mb-0">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 185px;">Supervisor / Leader</th>
+                            <th class="text-center">Jenis</th>
+                            <th class="text-center">Periode Tanggal</th>
+                            <th class="text-center">Durasi</th>
+                            <th style="min-width: 190px;">Keterangan</th>
+                            <th class="text-center">SPV 1</th>
+                            <th class="text-center">Direktur (Mr. Kim)</th>
+                            <th class="text-center">HRD</th>
+                            <th class="text-center" style="min-width: 165px;">Aksi Approval</th>
+                        </tr>
+                    </thead>
+                    <tbody id="supervisorTableBody">
+                        <tr><td colspan="9" class="text-center py-4 text-muted">Memuat data pengajuan supervisor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                <small class="text-muted fw-semibold" id="infoSupervisorCount">Menampilkan 0 data</small>
+                <nav aria-label="Pagination Supervisor">
+                    <ul class="pagination pagination-sm mb-0" id="paginationSupervisor"></ul>
+                </nav>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let rawGeneralList = [];
+let rawSupervisorList = [];
+let activeTabKey = 'general';
+let pageSizeApproval = 10;
+let currentPageGeneral = 1;
+let currentPageSupervisor = 1;
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadAllApprovalLists();
+});
+
+async function loadAllApprovalLists() {
+    await Promise.all([loadGeneralList(), loadSupervisorList()]);
+    applyApprovalFilters();
+}
+
+function formatTglIndo(val) {
+    if (!val) return '-';
+    const clean = String(val).trim().split('T')[0];
+    const parts = clean.split('-');
+    if (parts.length !== 3) return clean;
+    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const idxBulan = parseInt(parts[1], 10) - 1;
+    return `${parts[2]} ${bulan[idxBulan] || parts[1]} ${parts[0]}`;
+}
+
+function getInitials(nama) {
+    const words = String(nama || 'U').trim().split(/\s+/);
+    if (words.length === 1) return words[0].substring(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function getJenisBadge(jenis) {
+    const j = String(jenis || '-').toLowerCase();
+    if (j.includes('sakit')) return `<span class="badge bg-warning text-dark fw-bold px-2 py-1">${jenis}</span>`;
+    if (j.includes('terlambat')) return `<span class="badge bg-danger text-white fw-bold px-2 py-1">${jenis}</span>`;
+    if (j.includes('izin')) return `<span class="badge bg-secondary text-white fw-bold px-2 py-1">${jenis}</span>`;
+    return `<span class="badge bg-primary text-white fw-bold px-2 py-1">${jenis || '-'}</span>`;
+}
+
+function getBadgeStatus(status) {
+    if (status === 'Approved') return `<span class="badge bg-success text-white px-2 py-1"><i class="fas fa-check me-1"></i>Approved</span>`;
+    if (status === 'Rejected') return `<span class="badge bg-danger text-white px-2 py-1"><i class="fas fa-times me-1"></i>Rejected</span>`;
+    return `<span class="badge bg-warning text-dark fw-bold px-2 py-1"><i class="fas fa-clock me-1"></i>Pending</span>`;
+}
+
+function getOverallCategory(item, isSupervisorTab = false) {
+    const s1 = item.status_atasan_1;
+    const s2 = item.status_atasan_2;
+    const shrd = item.status_hrd;
+
+    if ((!isSupervisorTab && s1 === 'Rejected') || s2 === 'Rejected' || shrd === 'Rejected') {
+        return 'REJECTED';
+    }
+    if ((isSupervisorTab || s1 === 'Approved') && s2 === 'Approved' && shrd === 'Approved') {
+        return 'APPROVED';
+    }
+    return 'PENDING';
+}
+
+function filterDataset(list, isSupervisorTab = false) {
+    const keyword = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
+    const statusFilter = (document.getElementById('filterStatus')?.value || '').trim().toUpperCase();
+    const jenisFilter = (document.getElementById('filterJenis')?.value || '').trim().toLowerCase();
+
+    return list.filter(item => {
+        if (keyword) {
+            const hay = `${item.nama_lengkap || ''} ${item.nik || ''} ${item.departemen || ''} ${item.keterangan || ''}`.toLowerCase();
+            if (!hay.includes(keyword)) return false;
+        }
+        if (statusFilter) {
+            const cat = getOverallCategory(item, isSupervisorTab);
+            if (cat !== statusFilter) return false;
+        }
+        if (jenisFilter) {
+            const j = String(item.jenis || '').toLowerCase();
+            if (!j.includes(jenisFilter)) return false;
+        }
+        return true;
+    });
+}
+
+function changeApprovalPageSize() {
+    const sel = document.getElementById('pageSizeSelect');
+    pageSizeApproval = parseInt(sel ? sel.value : '10', 10) || 10;
+    currentPageGeneral = 1;
+    currentPageSupervisor = 1;
+    applyApprovalFilters();
+}
+
+function switchApprovalTab(tabKey) {
+    activeTabKey = tabKey || 'general';
+    updateSummaryCards(activeTabKey);
+}
+
+function goToApprovalPage(tabKey, targetPage) {
+    if (tabKey === 'supervisor') {
+        currentPageSupervisor = Math.max(1, targetPage);
+    } else {
+        currentPageGeneral = Math.max(1, targetPage);
+    }
+    applyApprovalFilters();
+}
+
+function resetApprovalFilters() {
+    const s = document.getElementById('filterSearch');
+    const st = document.getElementById('filterStatus');
+    const jn = document.getElementById('filterJenis');
+    if (s) s.value = '';
+    if (st) st.value = '';
+    if (jn) jn.value = '';
+    currentPageGeneral = 1;
+    currentPageSupervisor = 1;
+    applyApprovalFilters();
+}
+
+function applyApprovalFilters() {
+    const filteredGeneral = filterDataset(rawGeneralList, false);
+    const filteredSupervisor = filterDataset(rawSupervisorList, true);
+
+    renderGeneralTable(filteredGeneral);
+    renderSupervisorTable(filteredSupervisor);
+
+    const badgeGen = document.getElementById('countTabGeneral');
+    const badgeSpv = document.getElementById('countTabSupervisor');
+    if (badgeGen) badgeGen.innerText = filteredGeneral.length;
+    if (badgeSpv) badgeSpv.innerText = filteredSupervisor.length;
+
+    updateSummaryCards(activeTabKey);
+}
+
+function updateSummaryCards(tabKey) {
+    activeTabKey = tabKey || activeTabKey;
+    const isSpv = activeTabKey === 'supervisor';
+    const currentFiltered = isSpv ? filterDataset(rawSupervisorList, true) : filterDataset(rawGeneralList, false);
+
+    let pending = 0;
+    let approved = 0;
+    let rejected = 0;
+
+    currentFiltered.forEach(item => {
+        const cat = getOverallCategory(item, isSpv);
+        if (cat === 'REJECTED') rejected++;
+        else if (cat === 'APPROVED') approved++;
+        else pending++;
+    });
+
+    document.getElementById('statTotalPengajuan').innerText = currentFiltered.length;
+    document.getElementById('statPendingPengajuan').innerText = pending;
+    document.getElementById('statApprovedPengajuan').innerText = approved;
+    document.getElementById('statRejectedPengajuan').innerText = rejected;
+}
+
+function renderPaginationControls(navId, totalItems, currentPage, tabKey) {
+    const nav = document.getElementById(navId);
+    if (!nav) return;
+
+    const totalPages = Math.ceil(totalItems / pageSizeApproval);
+    if (totalPages <= 1) {
+        nav.innerHTML = '';
+        return;
+    }
+
+    let html = `
+        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToApprovalPage('${tabKey}', ${currentPage - 1}); return false;">Prev</a>
+        </li>
+    `;
+
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+    for (let i = startPage; i <= endPage; i++) {
+        html += `
+            <li class="page-item ${i === currentPage ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="goToApprovalPage('${tabKey}', ${i}); return false;">${i}</a>
+            </li>
+        `;
+    }
+
+    html += `
+        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToApprovalPage('${tabKey}', ${currentPage + 1}); return false;">Next</a>
+        </li>
+    `;
+
+    nav.innerHTML = html;
+}
+
+// Fetch Data Tab 1: General User
+async function loadGeneralList() {
+    const tbody = document.getElementById('generalTableBody');
+    try {
+        const res = await fetch('/api/pengajuan/list');
+        const result = await res.json();
+        rawGeneralList = (result.success && Array.isArray(result.data)) ? result.data : [];
+    } catch (err) {
+        console.error(err);
+        rawGeneralList = [];
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Gagal memuat data approval general.</td></tr>`;
+    }
+}
+
+function renderGeneralTable(dataList) {
+    const tbody = document.getElementById('generalTableBody');
+    const infoEl = document.getElementById('infoGeneralCount');
+    const totalItems = dataList ? dataList.length : 0;
+
+    if (totalItems === 0) {
+        if (infoEl) infoEl.innerText = `Menampilkan 0 dari ${rawGeneralList.length} pengajuan`;
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4"><i class="fas fa-inbox me-1"></i> Tidak ada data pengajuan yang sesuai filter.</td></tr>`;
+        renderPaginationControls('paginationGeneral', 0, 1, 'general');
+        return;
+    }
+
+    const totalPages = Math.ceil(totalItems / pageSizeApproval);
+    if (currentPageGeneral > totalPages) currentPageGeneral = totalPages;
+
+    const startIndex = (currentPageGeneral - 1) * pageSizeApproval;
+    const endIndex = Math.min(startIndex + pageSizeApproval, totalItems);
+    const pageData = dataList.slice(startIndex, endIndex);
+
+    if (infoEl) {
+        infoEl.innerText = `Menampilkan ${startIndex + 1} – ${endIndex} dari ${totalItems} pengajuan terfilter (Total: ${rawGeneralList.length})`;
+    }
+
+    let currentUser = {};
+    try {
+        currentUser = JSON.parse(localStorage.getItem('hris_user') || '{}');
+    } catch (e) {
+        currentUser = {};
+    }
+
+    const userRole = (currentUser.role || '').toLowerCase();
+    const username = (currentUser.username || '').toLowerCase();
+
+    const isSuper = userRole === 'superuser' || userRole === 'superadmin' || userRole === 'admin' || username.includes('super') || username.includes('admin');
+    const isHrd = isSuper || userRole === 'hrd' || username.includes('hrd');
+    const isSpv1 = isSuper || userRole === 'supervisor' || username.includes('spv');
+    const isManager = isSuper || userRole === 'manager' || username.includes('manager');
+
+    let html = '';
+    pageData.forEach(item => {
+        const bAtasan1 = getBadgeStatus(item.status_atasan_1);
+        const bAtasan2 = getBadgeStatus(item.status_atasan_2);
+        const bHrd = getBadgeStatus(item.status_hrd);
+
+        const tglMulai = formatTglIndo(item.tgl_mulai_fmt || item.tgl_mulai);
+        const tglSelesai = formatTglIndo(item.tgl_selesai_fmt || item.tgl_selesai);
+        const periodeText = tglMulai === tglSelesai ? tglMulai : `${tglMulai} – ${tglSelesai}`;
+
+        let actionBtn = '';
+
+        if (item.status_atasan_1 === 'Rejected' || item.status_atasan_2 === 'Rejected' || item.status_hrd === 'Rejected') {
+            actionBtn = `<span class="badge bg-danger text-white px-2 py-1"><i class="fas fa-ban me-1"></i>Ditolak</span>`;
+        } else if (item.status_atasan_1 !== 'Approved') {
+            if (isSpv1) {
+                actionBtn = `
+                    <div class="text-danger fw-bold mb-1" style="font-size: 0.72rem;">Tahap SPV 1</div>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-success fw-semibold px-2" onclick="prosesApproval(${item.id}, 'atasan_1', 'Approved')"><i class="fas fa-check me-1"></i>Approve</button>
+                        <button class="btn btn-danger fw-semibold px-2" onclick="prosesApproval(${item.id}, 'atasan_1', 'Rejected')">Tolak</button>
+                    </div>
+                `;
+            } else {
+                actionBtn = `<span class="badge bg-danger text-white px-2 py-1">Menunggu SPV 1</span>`;
+            }
+        } else if (item.status_atasan_2 !== 'Approved') {
+            if (isManager) {
+                actionBtn = `
+                    <div class="text-primary fw-bold mb-1" style="font-size: 0.72rem;">Tahap Manager</div>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-primary fw-semibold px-2" onclick="prosesApproval(${item.id}, 'atasan_2', 'Approved')"><i class="fas fa-check me-1"></i>Approve</button>
+                        <button class="btn btn-danger fw-semibold px-2" onclick="prosesApproval(${item.id}, 'atasan_2', 'Rejected')">Tolak</button>
+                    </div>
+                `;
+            } else {
+                actionBtn = `<span class="badge bg-warning text-dark fw-bold px-2 py-1">Menunggu Manager</span>`;
+            }
+        } else if (item.status_hrd !== 'Approved') {
+            if (isHrd) {
+                actionBtn = `
+                    <div class="text-dark fw-bold mb-1" style="font-size: 0.72rem;">Tahap HRD</div>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-dark fw-semibold px-2" onclick="prosesApproval(${item.id}, 'hrd', 'Approved')"><i class="fas fa-check me-1"></i>Approve</button>
+                        <button class="btn btn-danger fw-semibold px-2" onclick="prosesApproval(${item.id}, 'hrd', 'Rejected')">Tolak</button>
+                    </div>
+                `;
+            } else {
+                actionBtn = `<span class="badge bg-info text-dark fw-bold px-2 py-1">Menunggu HRD</span>`;
+            }
+        } else {
+            actionBtn = `<span class="badge bg-success text-white px-2 py-1"><i class="fas fa-check-double me-1"></i>Selesai (Approved)</span>`;
+        }
+
+        html += `
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar-initials bg-primary text-white">${getInitials(item.nama_lengkap)}</div>
+                        <div>
+                            <div class="fw-bold text-dark">${item.nama_lengkap || '-'}</div>
+                            <small class="text-muted">${item.nik || '-'} • ${item.departemen || '-'}</small>
+                        </div>
+                    </div>
+                </td>
+                <td class="text-center">${getJenisBadge(item.jenis)}</td>
+                <td class="text-center text-nowrap fw-semibold text-dark">${periodeText}</td>
+                <td class="text-center"><span class="badge bg-dark text-white fw-semibold px-2 py-1">${item.jumlah_hari || 0} Hari</span></td>
+                <td class="ket-cell text-dark">${item.keterangan || '-'}</td>
+                <td class="text-center">${bAtasan1}</td>
+                <td class="text-center">${bAtasan2}</td>
+                <td class="text-center">${bHrd}</td>
+                <td class="text-center">${actionBtn}</td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+    renderPaginationControls('paginationGeneral', totalItems, currentPageGeneral, 'general');
+}
+
+// Fetch Data Tab 2: Supervisor / Leader
+async function loadSupervisorList() {
+    const tbody = document.getElementById('supervisorTableBody');
+    try {
+        const res = await fetch('/api/pengajuan/list-supervisor');
+        const result = await res.json();
+        rawSupervisorList = (result.success && Array.isArray(result.data)) ? result.data : [];
+    } catch (err) {
+        console.error(err);
+        rawSupervisorList = [];
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-4">Gagal memuat data approval supervisor.</td></tr>`;
+    }
+}
+
+function renderSupervisorTable(dataList) {
+    const tbody = document.getElementById('supervisorTableBody');
+    const infoEl = document.getElementById('infoSupervisorCount');
+    const totalItems = dataList ? dataList.length : 0;
+
+    if (totalItems === 0) {
+        if (infoEl) infoEl.innerText = `Menampilkan 0 dari ${rawSupervisorList.length} pengajuan`;
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4"><i class="fas fa-inbox me-1"></i> Tidak ada pengajuan supervisor/leader yang sesuai filter.</td></tr>`;
+        renderPaginationControls('paginationSupervisor', 0, 1, 'supervisor');
+        return;
+    }
+
+    const totalPages = Math.ceil(totalItems / pageSizeApproval);
+    if (currentPageSupervisor > totalPages) currentPageSupervisor = totalPages;
+
+    const startIndex = (currentPageSupervisor - 1) * pageSizeApproval;
+    const endIndex = Math.min(startIndex + pageSizeApproval, totalItems);
+    const pageData = dataList.slice(startIndex, endIndex);
+
+    if (infoEl) {
+        infoEl.innerText = `Menampilkan ${startIndex + 1} – ${endIndex} dari ${totalItems} pengajuan terfilter (Total: ${rawSupervisorList.length})`;
+    }
+
+    let html = '';
+    pageData.forEach(item => {
+        const bAtasan2 = getBadgeStatus(item.status_atasan_2);
+        const bHrd = getBadgeStatus(item.status_hrd);
+
+        const tglMulai = formatTglIndo(item.tgl_mulai_fmt || item.tgl_mulai);
+        const tglSelesai = formatTglIndo(item.tgl_selesai_fmt || item.tgl_selesai);
+        const periodeText = tglMulai === tglSelesai ? tglMulai : `${tglMulai} – ${tglSelesai}`;
+
+        let actionBtn = '';
+        if (item.status_atasan_2 === 'Rejected' || item.status_hrd === 'Rejected') {
+            actionBtn = `<span class="badge bg-danger text-white px-2 py-1"><i class="fas fa-ban me-1"></i>Ditolak</span>`;
+        } else if (item.status_atasan_2 !== 'Approved') {
+            actionBtn = `
+                <div class="text-success fw-bold mb-1" style="font-size: 0.72rem;">Tahap Direktur</div>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-success fw-semibold px-2" onclick="prosesApproval(${item.id}, 'atasan_2', 'Approved')">Approve</button>
+                    <button class="btn btn-danger fw-semibold px-2" onclick="prosesApproval(${item.id}, 'atasan_2', 'Rejected')">Tolak</button>
+                </div>
+            `;
+        } else if (item.status_hrd !== 'Approved') {
+            actionBtn = `
+                <div class="text-dark fw-bold mb-1" style="font-size: 0.72rem;">Tahap HRD</div>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-dark fw-semibold px-2" onclick="prosesApproval(${item.id}, 'hrd', 'Approved')">Approve</button>
+                    <button class="btn btn-danger fw-semibold px-2" onclick="prosesApproval(${item.id}, 'hrd', 'Rejected')">Tolak</button>
+                </div>
+            `;
+        } else {
+            actionBtn = `<span class="badge bg-success text-white px-2 py-1"><i class="fas fa-check-double me-1"></i>Selesai (Approved)</span>`;
+        }
+
+        html += `
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar-initials bg-success text-white">${getInitials(item.nama_lengkap)}</div>
+                        <div>
+                            <div class="fw-bold text-dark">${item.nama_lengkap || '-'}</div>
+                            <small class="text-muted">${item.nik || '-'} • ${item.departemen || '-'}</small>
+                        </div>
+                    </div>
+                </td>
+                <td class="text-center">${getJenisBadge(item.jenis)}</td>
+                <td class="text-center text-nowrap fw-semibold text-dark">${periodeText}</td>
+                <td class="text-center"><span class="badge bg-dark text-white fw-semibold px-2 py-1">${item.jumlah_hari || 0} Hari</span></td>
+                <td class="ket-cell text-dark">${item.keterangan || '-'}</td>
+                <td class="text-center"><span class="badge bg-success text-white px-2 py-1">Auto-Skip</span></td>
+                <td class="text-center">${bAtasan2}</td>
+                <td class="text-center">${bHrd}</td>
+                <td class="text-center">${actionBtn}</td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+    renderPaginationControls('paginationSupervisor', totalItems, currentPageSupervisor, 'supervisor');
+}
+
+async function prosesApproval(id, tahap, status) {
+    if (!confirm(`Yakin ingin mengubah status menjadi ${status} untuk tahap ${tahap.toUpperCase()}?`)) return;
+
+    try {
+        const res = await fetch(`/api/pengajuan/approve/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tahap: tahap, status: status })
+        });
+        const result = await res.json();
+        alert(result.message);
+        if (result.success) {
+            await loadAllApprovalLists();
+        }
+    } catch (err) {
+        alert('Gagal memproses approval.');
+    }
+}
+</script>
+{% endblock %}

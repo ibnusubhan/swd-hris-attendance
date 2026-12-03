@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS System - Departemen &amp; Jabatan{% endblock %}
+{% block page_title %}Departemen &amp; Jabatan{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- KOLOM KIRI: MASTER DEPARTEMEN -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <h6 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-building me-2 text-primary"></i>Master Departemen
+            </h6>
+            <p class="text-muted small mb-3">Kelola daftar departemen &amp; pantau jumlah karyawan aktif per bagian.</p>
+
+            <form id="formDept" class="row g-2 mb-3">
+                <div class="col-4">
+                    <input type="text" id="kodeDept" class="form-control form-control-sm" placeholder="Kode (IT/QC)">
+                </div>
+                <div class="col-8">
+                    <input type="text" id="namaDept" class="form-control form-control-sm" placeholder="Nama Departemen *" required>
+                </div>
+                <div class="col-8">
+                    <input type="text" id="ketDept" class="form-control form-control-sm" placeholder="Keterangan (opsional)">
+                </div>
+                <div class="col-4 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                        <i class="fa-solid fa-plus me-1"></i>Simpan
+                    </button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0 small">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Kode</th>
+                            <th>Departemen</th>
+                            <th class="text-center">Karyawan</th>
+                            <th class="text-center" style="width: 60px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deptTableBody">
+                        <tr><td colspan="4" class="text-center py-3 text-muted">Memuat...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- KOLOM KANAN: MASTER JABATAN -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <h6 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-sitemap me-2 text-success"></i>Master Jabatan
+            </h6>
+            <p class="text-muted small mb-3">Daftar jabatan dan level posisi (Operator, Leader, Supervisor, Staff, Manager).</p>
+
+            <form id="formJabatan" class="row g-2 mb-3">
+                <div class="col-md-4">
+                    <select id="jabDeptId" class="form-select form-select-sm">
+                        <option value="">-- Departemen (Opsional) --</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <input type="text" id="namaJabatan" class="form-control form-control-sm" placeholder="Nama Jabatan *" required>
+                </div>
+                <div class="col-md-2">
+                    <select id="levelJabatan" class="form-select form-select-sm">
+                        <option value="Operator">Operator</option>
+                        <option value="Staff" selected>Staff</option>
+                        <option value="Leader">Leader</option>
+                        <option value="Supervisor">Supervisor</option>
+                        <option value="Manager">Manager</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                        <i class="fa-solid fa-plus me-1"></i>Simpan
+                    </button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0 small">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nama Jabatan</th>
+                            <th>Departemen</th>
+                            <th class="text-center">Level</th>
+                            <th class="text-center">Karyawan</th>
+                            <th class="text-center" style="width: 60px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jabatanTableBody">
+                        <tr><td colspan="5" class="text-center py-3 text-muted">Memuat...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    loadDepartemen();
+    loadJabatan();
+
+    document.getElementById('formDept').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            kode_dept: document.getElementById('kodeDept').value.trim(),
+            nama_departemen: document.getElementById('namaDept').value.trim(),
+            keterangan: document.getElementById('ketDept').value.trim()
+        };
+        const res = await fetch('/api/departemen', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        alert(json.message);
+        if (json.success) {
+            e.target.reset();
+            loadDepartemen();
+        }
+    });
+
+    document.getElementById('formJabatan').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            departemen_id: document.getElementById('jabDeptId').value || null,
+            nama_jabatan: document.getElementById('namaJabatan').value.trim(),
+            level_jabatan: document.getElementById('levelJabatan').value
+        };
+        const res = await fetch('/api/jabatan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        alert(json.message);
+        if (json.success) {
+            e.target.reset();
+            loadJabatan();
+        }
+    });
+});
+
+async function loadDepartemen() {
+    const tbody = document.getElementById('deptTableBody');
+    const selectDept = document.getElementById('jabDeptId');
+    try {
+        const res = await fetch('/api/departemen');
+        const json = await res.json();
+        const rows = json.data || [];
+
+        selectDept.innerHTML = '<option value="">-- Departemen (Opsional) --</option>' +
+            rows.map(d => `<option value="${d.id}">${d.nama_departemen}</option>`).join('');
+
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3 text-muted">Belum ada departemen.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map(d => `
+            <tr>
+                <td><code class="fw-bold">${d.kode_dept || '-'}</code></td>
+                <td class="fw-semibold">${d.nama_departemen}</td>
+                <td class="text-center"><span class="badge bg-primary">${d.jumlah_karyawan}</span></td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusDept(${d.id})">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3 text-danger">Gagal memuat departemen.</td></tr>';
+    }
+}
+
+async function loadJabatan() {
+    const tbody = document.getElementById('jabatanTableBody');
+    try {
+        const res = await fetch('/api/jabatan');
+        const json = await res.json();
+        const rows = json.data || [];
+
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">Belum ada jabatan.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map(j => `
+            <tr>
+                <td class="fw-semibold">${j.nama_jabatan}</td>
+                <td class="text-muted">${j.nama_departemen || '-'}</td>
+                <td class="text-center"><span class="badge bg-info text-dark">${j.level_jabatan}</span></td>
+                <td class="text-center"><span class="badge bg-success">${j.jumlah_karyawan}</span></td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusJabatan(${j.id})">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-danger">Gagal memuat jabatan.</td></tr>';
+    }
+}
+
+async function hapusDept(id) {
+    if (!confirm('Hapus departemen ini?')) return;
+    const res = await fetch(`/api/departemen/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (json.success) loadDepartemen();
+}
+
+async function hapusJabatan(id) {
+    if (!confirm('Hapus jabatan ini?')) return;
+    const res = await fetch(`/api/jabatan/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (json.success) loadJabatan();
+}
+</script>
+{% endblock %}

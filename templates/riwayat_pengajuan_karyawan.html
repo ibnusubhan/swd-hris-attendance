@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Pengajuan Cuti & Izin - HRIS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; min-height: 100vh; display: flex; flex-direction: column; }
+        .content-wrapper { flex: 1; }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<!-- Navbar Sederhana & Tombol Kembali yang Benar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="/absensi-karyawan">
+            <i class="fa-solid fa-arrow-left fs-5 me-2"></i> <span>Kembali ke Portal Absensi</span>
+        </a>
+        <span class="text-white small fw-semibold" id="userInfoLabel">Portal Karyawan</span>
+    </div>
+</nav>
+<!-- Konten Utama Riwayat -->
+<div class="content-wrapper py-5">
+    <div class="container" style="max-width: 900px;">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="fw-bold text-dark mb-1"><i class="fas fa-file-lines text-primary me-2"></i> Riwayat & Status Pengajuan</h4>
+                    <p class="text-muted small mb-0">Pantau progres persetujuan (SPV &#10140; Manager &#10140; HRD) secara real-time.</p>
+                </div>
+                <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="loadMyCutiHistory()">
+                    <i class="fas fa-sync-alt me-1"></i> Muat Ulang
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle" style="font-size: 0.85rem;">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>Jenis</th>
+                            <th>Tanggal</th>
+                            <th>Jumlah</th>
+                            <th>Keterangan</th>
+                            <th>SPV 1</th>
+                            <th>Manager</th>
+                            <th>HRD</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="myCutiTableBody">
+                        <tr><td colspan="8" class="text-center text-muted py-4">Memuat riwayat pengajuan...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="bg-white text-center py-3 border-top mt-auto shadow-sm">
+    <div class="container text-muted small">
+        &copy; 2026 <strong>HRIS System</strong>. Hak Cipta Dilindungi &bull; Portal Mandiri Karyawan Sangwan
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let currentUser = {};
+
+async function resolveCurrentUser() {
+    const keys = ['hris_user', 'user', 'currentUser', 'loggedInUser', 'karyawan_login'];
+    for (const k of keys) {
+        try {
+            const raw = localStorage.getItem(k) || sessionStorage.getItem(k);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                const u = (parsed && parsed.user) ? parsed.user : parsed;
+                if (u && (u.id || u.nama_lengkap || u.username || u.nik)) {
+                    return u;
+                }
+            }
+        } catch (_) {}
+    }
+
+    try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        const json = await res.json();
+        if (json && json.success && json.user) {
+            return json.user;
+        }
+    } catch (_) {}
+
+    return {};
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    currentUser = await resolveCurrentUser();
+    const nama = currentUser.nama_lengkap || currentUser.username || 'Karyawan';
+    const nik = currentUser.nik || '-';
+    document.getElementById('userInfoLabel').innerText = `${nama} (${nik})`;
+    loadMyCutiHistory();
+});
+
+async function loadMyCutiHistory() {
+    const tbody = document.getElementById('myCutiTableBody');
+    try {
+        const params = new URLSearchParams();
+        if (currentUser.id) params.set('karyawan_id', currentUser.id);
+        if (currentUser.nik) params.set('nik', currentUser.nik);
+        if (currentUser.nama_lengkap || currentUser.username) {
+            params.set('nama_lengkap', currentUser.nama_lengkap || currentUser.username);
+        }
+
+        const qs = params.toString() ? `?${params.toString()}` : '';
+        const res = await fetch(`/api/pengajuan/my-history${qs}`, { credentials: 'include' });
+        const result = await res.json();
+
+        if (!result.success || !result.data || result.data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada riwayat pengajuan cuti atau izin.</td></tr>`;
+            return;
+        }
+
+        let html = '';
+        result.data.forEach(item => {
+            let b1 = getBadge(item.status_atasan_1);
+            let b2 = getBadge(item.status_atasan_2);
+            let b3 = getBadge(item.status_hrd);
+
+            let actionBtn = '-';
+            if (item.status_atasan_1 === 'Pending') {
+                actionBtn = `<button class="btn btn-sm btn-danger py-0 px-2" style="font-size:11px;" onclick="batalkanPengajuan(${item.id})">Batalkan</button>`;
+            } else {
+                actionBtn = `<span class="text-muted small">Diproses</span>`;
+            }
+
+            html += `
+                <tr>
+                    <td class="text-center"><span class="badge bg-info text-dark">${item.jenis}</span></td>
+                    <td class="text-nowrap">${item.tgl_mulai} s/d ${item.tgl_selesai}</td>
+                    <td class="text-center fw-bold">${item.jumlah_hari} Hari</td>
+                    <td>${item.keterangan}</td>
+                    <td class="text-center">${b1}</td>
+                    <td class="text-center">${b2}</td>
+                    <td class="text-center">${b3}</td>
+                    <td class="text-center">${actionBtn}</td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-4">Gagal memuat riwayat pengajuan.</td></tr>`;
+    }
+}
+
+function getBadge(status) {
+    if (status === 'Approved') return `<span class="badge bg-success">Approved</span>`;
+    if (status === 'Rejected') return `<span class="badge bg-danger">Rejected</span>`;
+    return `<span class="badge bg-warning text-dark">Pending</span>`;
+}
+
+async function batalkanPengajuan(id) {
+    if (!confirm('Yakin ingin membatalkan pengajuan cuti ini?')) return;
+    try {
+        const res = await fetch(`/api/pengajuan/delete/${id}`, { method: 'DELETE', credentials: 'include' });
+        const result = await res.json();
+        alert(result.message);
+        if (result.success) {
+            loadMyCutiHistory();
+        }
+    } catch (err) {
+        alert('Gagal membatalkan pengajuan.');
+    }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS System - Payroll Gaji{% endblock %}
+{% block page_title %}Payroll Gaji{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- KOLOM KIRI: INPUT / KALKULASI PAYROLL -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-money-check-dollar me-2 text-primary"></i>Kalkulasi &amp; Slip Gaji Bulanan
+                    </h6>
+                    <p class="text-muted small mb-0">Tarik otomatis data absensi &amp; KPI per bulan, lalu sesuaikan komponen gaji/potongan.</p>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="hitungOtomatisPayroll()">
+                    <i class="fa-solid fa-calculator me-1"></i>Hitung
+                </button>
+            </div>
+
+            <form id="formPayroll" class="row g-2 mt-2">
+                <div class="col-md-7">
+                    <label class="form-label small fw-bold mb-1">Karyawan *</label>
+                    <select id="payKaryawanId" class="form-select form-select-sm" onchange="hitungOtomatisPayroll()" required>
+                        <option value="">-- Pilih Karyawan --</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold mb-1">Periode Bulan *</label>
+                    <input type="month" id="payPeriode" class="form-control form-control-sm" value="2026-11" onchange="hitungOtomatisPayroll()" required>
+                </div>
+
+                <div class="col-12">
+                    <div id="infoAbsensiPayroll" class="alert alert-light border py-2 px-3 small mb-1 rounded-3 text-muted">
+                        Hadir: 0 hari • Alpha: 0 hari • Terlambat: 0 mnt • Lembur: 0 jam
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Gaji Pokok (Rp)</label>
+                    <input type="number" id="payGajiPokok" class="form-control form-control-sm pay-calc" min="0" step="1000" value="0">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Tunjangan Tetap (Rp)</label>
+                    <input type="number" id="payTunjangan" class="form-control form-control-sm pay-calc" min="0" step="1000" value="0">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Uang Lembur (Rp)</label>
+                    <input type="number" id="payUangLembur" class="form-control form-control-sm pay-calc" min="0" step="1000" value="0">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Insentif KPI (Rp)</label>
+                    <input type="number" id="payInsentifKpi" class="form-control form-control-sm pay-calc" min="0" step="1000" value="0">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1 text-danger">Potongan Absensi (Rp)</label>
+                    <input type="number" id="payPotAbsensi" class="form-control form-control-sm pay-calc" min="0" step="1000" value="0">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1 text-danger">Potongan Lain / Kasbon (Rp)</label>
+                    <input type="number" id="payPotLain" class="form-control form-control-sm pay-calc" min="0" step="1000" value="0">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold mb-1">Status Pembayaran</label>
+                    <select id="payStatus" class="form-select form-select-sm">
+                        <option value="Draft">Draft</option>
+                        <option value="Dibayar">Dibayar</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold mb-1">Catatan</label>
+                    <input type="text" id="payCatatan" class="form-control form-control-sm" placeholder="Opsional">
+                </div>
+
+                <div class="col-12">
+                    <div class="p-3 bg-primary-subtle rounded-3 border border-primary-subtle d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-dark small">Gaji Bersih (Take Home Pay):</span>
+                        <span class="fw-bold text-primary fs-6" id="previewGajiBersih">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="col-12 d-grid mt-2">
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Simpan Slip Payroll
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- KOLOM KANAN: TABEL REKAP PAYROLL -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-table-list me-2 text-success"></i>Rekap Payroll Gaji Bulanan
+                    </h6>
+                    <p class="text-muted small mb-0">Daftar gaji bulanan tersimpan, status pembayaran, dan export CSV untuk Excel.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="month" id="filterPeriodePay" class="form-control form-control-sm" style="width: 150px;" value="2026-11" onchange="loadPayrollList()">
+                    <input type="text" id="filterSearchPay" class="form-control form-control-sm" style="width: 170px;" placeholder="Cari nama / NIK..." oninput="loadPayrollList()">
+                    <button type="button" class="btn btn-success btn-sm fw-semibold" onclick="exportPayrollCsv()">
+                        <i class="fa-solid fa-file-csv me-1"></i>Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0 small">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th>Karyawan</th>
+                            <th class="text-center">Periode</th>
+                            <th class="text-end">Pokok + Tunj</th>
+                            <th class="text-end">+Lembur/KPI</th>
+                            <th class="text-end">-Potongan</th>
+                            <th class="text-end">Gaji Bersih</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center" style="width: 85px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payrollTableBody">
+                        <tr><td colspan="9" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat data payroll...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let metaAbsensi = { hadir: 0, alpha: 0, menit_terlambat: 0, jam_lembur: 0 };
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadKaryawanPayrollDropdown();
+    updatePreviewPayroll();
+    loadPayrollList();
+    hitungOtomatisPayroll();
+
+    document.querySelectorAll('.pay-calc').forEach(el => {
+        el.addEventListener('input', updatePreviewPayroll);
+    });
+
+    document.getElementById('formPayroll').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            karyawan_id: document.getElementById('payKaryawanId').value,
+            periode_bulan: document.getElementById('payPeriode').value.trim(),
+            hari_hadir: metaAbsensi.hadir,
+            hari_alpha: metaAbsensi.alpha,
+            menit_terlambat: metaAbsensi.menit_terlambat,
+            jam_lembur: metaAbsensi.jam_lembur,
+            gaji_pokok: document.getElementById('payGajiPokok').value,
+            tunjangan: document.getElementById('payTunjangan').value,
+            uang_lembur: document.getElementById('payUangLembur').value,
+            insentif_kpi: document.getElementById('payInsentifKpi').value,
+            potongan_absensi: document.getElementById('payPotAbsensi').value,
+            potongan_lain: document.getElementById('payPotLain').value,
+            status_bayar: document.getElementById('payStatus').value,
+            catatan: document.getElementById('payCatatan').value.trim()
+        };
+
+        const res = await fetch('/api/payroll', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        alert(json.message);
+        if (json.success) {
+            document.getElementById('payCatatan').value = '';
+            loadPayrollList();
+        }
+    });
+});
+
+function formatRupiah(num) {
+    return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+}
+
+function updatePreviewPayroll() {
+    const pokok = Number(document.getElementById('payGajiPokok').value) || 0;
+    const tunj = Number(document.getElementById('payTunjangan').value) || 0;
+    const lembur = Number(document.getElementById('payUangLembur').value) || 0;
+    const kpi = Number(document.getElementById('payInsentifKpi').value) || 0;
+    const potAbs = Number(document.getElementById('payPotAbsensi').value) || 0;
+    const potLain = Number(document.getElementById('payPotLain').value) || 0;
+
+    const bersih = Math.max(0, (pokok + tunj + lembur + kpi) - (potAbs + potLain));
+    document.getElementById('previewGajiBersih').textContent = formatRupiah(bersih);
+}
+
+async function loadKaryawanPayrollDropdown() {
+    const sel = document.getElementById('payKaryawanId');
+    try {
+        const res = await fetch('/api/karyawan');
+        const json = await res.json();
+        const rows = json.data || [];
+        sel.innerHTML = '<option value="">-- Pilih Karyawan --</option>' +
+            rows.map(k => `<option value="${k.id}">${k.nama_lengkap} (${k.nik || '-'})</option>`).join('');
+        if (rows.length > 0 && !sel.value) {
+            sel.value = rows[0].id;
+        }
+    } catch (_) {}
+}
+
+async function hitungOtomatisPayroll() {
+    const empId = document.getElementById('payKaryawanId').value;
+    const periode = document.getElementById('payPeriode').value.trim();
+    if (!empId || !periode) return;
+
+    try {
+        const res = await fetch(`/api/payroll/hitung-otomatis?karyawan_id=${encodeURIComponent(empId)}&periode=${encodeURIComponent(periode)}`);
+        const json = await res.json();
+        if (!json.success || !json.data) return;
+
+        const d = json.data;
+        metaAbsensi = {
+            hadir: d.hari_hadir || 0,
+            alpha: d.hari_alpha || 0,
+            menit_terlambat: d.menit_terlambat || 0,
+            jam_lembur: d.jam_lembur || 0
+        };
+
+        document.getElementById('infoAbsensiPayroll').innerHTML =
+            `Hadir: <strong>${metaAbsensi.hadir}</strong> hari • Alpha: <strong class="text-danger">${metaAbsensi.alpha}</strong> hari • Terlambat: <strong>${metaAbsensi.menit_terlambat}</strong> mnt • Lembur: <strong>${metaAbsensi.jam_lembur}</strong> jam`;
+
+        document.getElementById('payGajiPokok').value = d.gaji_pokok || 0;
+        document.getElementById('payTunjangan').value = d.tunjangan || 0;
+        document.getElementById('payUangLembur').value = d.uang_lembur || 0;
+        document.getElementById('payInsentifKpi').value = d.insentif_kpi || 0;
+        document.getElementById('payPotAbsensi').value = d.potongan_absensi || 0;
+        updatePreviewPayroll();
+    } catch (_) {}
+}
+
+async function loadPayrollList() {
+    const periode = encodeURIComponent(document.getElementById('filterPeriodePay').value.trim());
+    const search = encodeURIComponent(document.getElementById('filterSearchPay').value.trim());
+    const tbody = document.getElementById('payrollTableBody');
+
+    try {
+        const res = await fetch(`/api/payroll?periode=${periode}&search=${search}`);
+        const json = await res.json();
+        const rows = json.data || [];
+
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Belum ada slip payroll pada periode ini.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+            const pokokTunj = Number(r.gaji_pokok || 0) + Number(r.tunjangan || 0);
+            const plusLain = Number(r.uang_lembur || 0) + Number(r.insentif_kpi || 0);
+            const minusPot = Number(r.potongan_absensi || 0) + Number(r.potongan_lain || 0);
+            const nextStatus = r.status_bayar === 'Dibayar' ? 'Draft' : 'Dibayar';
+            const badgeCls = r.status_bayar === 'Dibayar' ? 'bg-success' : 'bg-warning text-dark';
+
+            return `
+                <tr>
+                    <td class="text-center fw-semibold">${idx + 1}</td>
+                    <td>
+                        <div class="fw-bold text-dark">${r.nama_lengkap || '-'}</div>
+                        <div class="text-muted" style="font-size:0.72rem;">${r.nik || '-'} • ${r.jabatan || '-'}</div>
+                    </td>
+                    <td class="text-center"><span class="badge bg-secondary">${r.periode_bulan}</span></td>
+                    <td class="text-end">${formatRupiah(pokokTunj)}</td>
+                    <td class="text-end text-success">+${formatRupiah(plusLain)}</td>
+                    <td class="text-end text-danger">-${formatRupiah(minusPot)}</td>
+                    <td class="text-end fw-bold text-primary">${formatRupiah(r.gaji_bersih)}</td>
+                    <td class="text-center">
+                        <button type="button" class="badge border-0 ${badgeCls}" style="cursor:pointer;" onclick="toggleStatusBayar(${r.id}, '${nextStatus}')">
+                            ${r.status_bayar}
+                        </button>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusPayroll(${r.id})">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-danger">Gagal memuat data payroll.</td></tr>';
+    }
+}
+
+async function toggleStatusBayar(id, nextStatus) {
+    const res = await fetch(`/api/payroll/${id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status_bayar: nextStatus })
+    });
+    const json = await res.json();
+    if (json.success) loadPayrollList();
+}
+
+async function hapusPayroll(id) {
+    if (!confirm('Hapus data payroll ini?')) return;
+    const res = await fetch(`/api/payroll/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (json.success) loadPayrollList();
+}
+
+function exportPayrollCsv() {
+    const periode = encodeURIComponent(document.getElementById('filterPeriodePay').value.trim());
+    window.location.href = `/api/payroll/export?periode=${periode}`;
+}
+</script>
+{% endblock %}

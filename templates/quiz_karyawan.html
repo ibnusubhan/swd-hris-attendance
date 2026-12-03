@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Quiz KPI Karyawan - HRIS APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        .quiz-option {
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 1.5px solid #dee2e6;
+        }
+        .quiz-option:hover {
+            background-color: #f8f9fa;
+            border-color: #0d6efd;
+        }
+        .quiz-option input[type="radio"]:checked + span {
+            font-weight: 700;
+            color: #0d6efd;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-primary shadow-sm mb-4">
+    <div class="container">
+        <span class="navbar-brand fw-bold mb-0">
+            <i class="fa-solid fa-clipboard-question me-2"></i>Portal Quiz KPI Karyawan
+        </span>
+        <div class="d-flex gap-2">
+            <a href="/absensi-karyawan" class="btn btn-light btn-sm fw-semibold">
+                <i class="fa-solid fa-arrow-left me-1"></i>Kembali ke Portal Absensi
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5" style="max-width: 900px;">
+    <!-- PANEL IDENTITAS KARYAWAN LOGIN, PERIODE & SESI -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold text-dark mb-1">Evaluasi Quiz KPI (2x / Bulan • 20 Soal Random)</h5>
+                <p class="text-muted small mb-0">Jawab seluruh 20 soal dengan jujur. Nilai Sikap, Produktivitas, dan Kualitas otomatis masuk ke rekap KPI bulanan.</p>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+                20 Soal / Sesi
+            </span>
+        </div>
+
+        <!-- TAMPILAN OTOMATIS KARYAWAN YANG SEDANG LOGIN -->
+        <div id="employeeLockedBox" class="p-3 rounded-3 bg-light border mb-3 d-none">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted" style="font-size:0.75rem;">Peserta Quiz (Akun Login)</div>
+                    <div class="fw-bold text-dark fs-6" id="lockedEmpName">-</div>
+                    <div class="text-muted small" id="lockedEmpMeta">NIK: - • Dept: -</div>
+                </div>
+                <span class="badge bg-success"><i class="fa-solid fa-user-lock me-1"></i>Terkunci ke Akun Anda</span>
+            </div>
+        </div>
+
+        <!-- DROPDOWN HANYA MUNCUL JIKA PERLU PILIH MANUAL (MISAL HRD / ADMIN) -->
+        <div id="employeePickerWrap" class="mb-3 d-none">
+            <label class="form-label small fw-bold mb-1">Karyawan (Mode HRD / Simulasi)</label>
+            <select id="quizEmpSelect" class="form-select form-select-sm" onchange="muatSoalQuiz()">
+                <option value="">-- Memuat Karyawan --</option>
+            </select>
+        </div>
+
+        <input type="hidden" id="activeKaryawanId" value="">
+
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">Periode Bulan *</label>
+                <input type="month" id="quizPeriodeInput" class="form-control form-control-sm" value="2026-11" onchange="muatSoalQuiz()">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-bold mb-1">Sesi Quiz (2x Sebulan) *</label>
+                <select id="quizSesiSelect" class="form-select form-select-sm" onchange="muatSoalQuiz()">
+                    <option value="1">Sesi 1 (Paruh Awal / Tgl 1–15)</option>
+                    <option value="2">Sesi 2 (Paruh Akhir / Tgl 16–Akhir)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- RINGKASAN RIWAYAT SESI TERKIRIM PADA PERIODE TERPILIH -->
+        <div id="quizHistoryStrip" class="mt-3 pt-3 border-top small text-muted">
+            Riwayat sesi bulan ini: <span id="quizHistoryBadges">-</span>
+        </div>
+    </div>
+
+    <!-- BANNER HASIL JIKA SUDAH DIKERJAKAN -->
+    <div id="quizResultBanner" class="card border-0 shadow-sm rounded-4 p-4 mb-4 d-none bg-success-subtle">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h6 class="fw-bold text-success mb-1">
+                    <i class="fa-solid fa-circle-check me-2"></i>Quiz Sesi Ini Sudah Selesai Dikerjakan
+                </h6>
+                <p class="text-dark small mb-0" id="quizResultSummaryText">-</p>
+            </div>
+            <div class="d-flex gap-2 text-center">
+                <div class="bg-white rounded-3 px-3 py-2 shadow-sm">
+                    <div class="text-muted" style="font-size:0.7rem;">Sikap</div>
+                    <div class="fw-bold text-dark" id="resSikap">0</div>
+                </div>
+                <div class="bg-white rounded-3 px-3 py-2 shadow-sm">
+                    <div class="text-muted" style="font-size:0.7rem;">Produktivitas</div>
+                    <div class="fw-bold text-dark" id="resProd">0</div>
+                </div>
+                <div class="bg-white rounded-3 px-3 py-2 shadow-sm">
+                    <div class="text-muted" style="font-size:0.7rem;">Kualitas</div>
+                    <div class="fw-bold text-dark" id="resKual">0</div>
+                </div>
+                <div class="bg-primary text-white rounded-3 px-3 py-2 shadow-sm">
+                    <div style="font-size:0.7rem;">Rata-Rata</div>
+                    <div class="fw-bold" id="resTotal">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORM 20 SOAL RANDOM -->
+    <form id="formKerjakanQuiz">
+        <div id="quizQuestionsContainer">
+            <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+                <i class="fa-solid fa-spinner fa-spin fa-2x mb-2 text-primary"></i>
+                <div>Memuat 20 soal random...</div>
+            </div>
+        </div>
+
+        <div id="quizSubmitBar" class="card border-0 shadow-sm rounded-4 p-3 mt-4 d-none">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                <div class="small text-muted">
+                    Terjawab: <strong id="answeredCounter" class="text-dark">0 / 20</strong> soal
+                </div>
+                <button type="submit" id="btnSubmitQuiz" class="btn btn-primary fw-semibold px-4">
+                    <i class="fa-solid fa-paper-plane me-1"></i>Kirim Jawaban &amp; Hitung Nilai KPI
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+let currentQuestions = [];
+let isSubmittedSession = false;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('quizPeriodeInput').value = ym;
+    document.getElementById('quizSesiSelect').value = now.getDate() <= 15 ? '1' : '2';
+
+    await initLoggedEmployee();
+    await muatSoalQuiz();
+
+    document.getElementById('formKerjakanQuiz').addEventListener('submit', submitJawabanQuiz);
+});
+
+function getSelectedKaryawanId() {
+    const picker = document.getElementById('quizEmpSelect');
+    if (picker && !document.getElementById('employeePickerWrap').classList.contains('d-none') && picker.value) {
+        return picker.value;
+    }
+    return document.getElementById('activeKaryawanId').value;
+}
+
+function setLockedEmployeeDisplay(emp) {
+    document.getElementById('activeKaryawanId').value = emp.id;
+    document.getElementById('lockedEmpName').textContent = emp.nama_lengkap || '-';
+    const deptText = (emp.departemen && emp.departemen !== '-') ? emp.departemen : 'Belum diatur';
+    document.getElementById('lockedEmpMeta').textContent = `NIK: ${emp.nik || '-'} • Departemen: ${deptText}`;
+    document.getElementById('employeeLockedBox').classList.remove('d-none');
+    document.getElementById('employeePickerWrap').classList.add('d-none');
+}
+
+async function initLoggedEmployee() {
+    let loggedUser = null;
+
+    try {
+        const meRes = await fetch('/api/me', { credentials: 'include' });
+        const meJson = await meRes.json();
+        if (meJson.success && meJson.user) loggedUser = meJson.user;
+    } catch (_) {}
+
+    if (!loggedUser) {
+        const keys = ['user', 'currentUser', 'loggedInUser', 'hris_user', 'karyawan_login'];
+        for (const k of keys) {
+            try {
+                const raw = localStorage.getItem(k) || sessionStorage.getItem(k);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (parsed.nama_lengkap || parsed.username || parsed.nik || parsed.id)) {
+                        loggedUser = parsed.user || parsed;
+                        break;
+                    }
+                }
+            } catch (_) {}
+        }
+    }
+
+    let rows = [];
+    try {
+        const res = await fetch('/api/karyawan', { credentials: 'include' });
+        const json = await res.json();
+        rows = Array.isArray(json.data) ? json.data : [];
+    } catch (_) {}
+
+    const roleLower = String((loggedUser && loggedUser.role) || '').trim().toLowerCase();
+    const isAdminOrHrd = ['hrd', 'superadmin', 'admin'].includes(roleLower);
+
+    if (loggedUser && !isAdminOrHrd) {
+        const candidates = [
+            loggedUser.nik,
+            loggedUser.nip,
+            loggedUser.username,
+            loggedUser.nama_lengkap,
+            loggedUser.nama
+        ].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
+
+        let matched = rows.find(k =>
+            candidates.includes(String(k.nik || '').trim().toLowerCase()) ||
+            candidates.includes(String(k.nip || '').trim().toLowerCase()) ||
+            candidates.includes(String(k.nama_lengkap || '').trim().toLowerCase())
+        );
+
+        if (!matched && loggedUser.id) {
+            matched = rows.find(k => Number(k.id) === Number(loggedUser.id));
+        }
+
+        if (matched) {
+            setLockedEmployeeDisplay(matched);
+            return;
+        }
+
+        setLockedEmployeeDisplay({
+            id: loggedUser.karyawan_id || loggedUser.id || '',
+            nama_lengkap: loggedUser.nama_lengkap || loggedUser.username || 'Karyawan',
+            nik: loggedUser.nik || loggedUser.username || '-',
+            departemen: loggedUser.departemen || '-'
+        });
+        return;
+    }
+
+    const sel = document.getElementById('quizEmpSelect');
+    document.getElementById('employeePickerWrap').classList.remove('d-none');
+    sel.innerHTML = '<option value="">-- Pilih Karyawan --</option>' +
+        rows.map(k => `<option value="${k.id}">${k.nama_lengkap} (${k.nik || '-'}) - ${k.departemen || '-'}</option>`).join('');
+
+    if (rows.length > 0 && !sel.value) {
+        sel.value = rows[0].id;
+    }
+}
+
+async function muatRiwayatSesi(empId, periode) {
+    const badgeWrap = document.getElementById('quizHistoryBadges');
+    if (!empId || !periode) {
+        badgeWrap.textContent = '-';
+        return;
+    }
+
+    try {
+        const r = await fetch(
+            `/api/kpi/quiz/riwayat?karyawan_id=${encodeURIComponent(empId)}&periode_bulan=${encodeURIComponent(periode)}`,
+            { credentials: 'include' }
+        );
+        const j = await r.json();
+        const items = (j && j.success && Array.isArray(j.data)) ? j.data : [];
+
+        const s1 = items.find(x => Number(x.sesi_ke) === 1);
+        const s2 = items.find(x => Number(x.sesi_ke) === 2);
+
+        const formatTag = (sesiNum, row) => {
+            if (!row) {
+                return `<span class="badge bg-secondary-subtle text-secondary border me-1">Sesi ${sesiNum}: Belum</span>`;
+            }
+            return `<span class="badge bg-success-subtle text-success border border-success-subtle me-1">Sesi ${sesiNum}: Selesai (${Number(row.skor_total || 0).toFixed(2)})</span>`;
+        };
+
+        badgeWrap.innerHTML = formatTag(1, s1) + formatTag(2, s2);
+    } catch (_) {
+        badgeWrap.textContent = '-';
+    }
+}
+
+function updateAnsweredCount() {
+    const total = currentQuestions.length;
+    let answered = 0;
+    currentQuestions.forEach(q => {
+        const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+        if (checked) answered++;
+    });
+    const el = document.getElementById('answeredCounter');
+    if (el) el.textContent = `${answered} / ${total}`;
+}
+
+async function muatSoalQuiz() {
+    const empId = getSelectedKaryawanId();
+    const periode = document.getElementById('quizPeriodeInput').value;
+    const sesi = document.getElementById('quizSesiSelect').value;
+
+    const container = document.getElementById('quizQuestionsContainer');
+    const submitBar = document.getElementById('quizSubmitBar');
+    const resultBanner = document.getElementById('quizResultBanner');
+
+    resultBanner.classList.add('d-none');
+    submitBar.classList.add('d-none');
+
+    if (!empId || !periode) {
+        container.innerHTML = '<div class="card border-0 shadow-sm rounded-4 p-4 text-center text-muted">Data akun karyawan atau periode belum tersedia.</div>';
+        return;
+    }
+
+    await muatRiwayatSesi(empId, periode);
+
+    container.innerHTML = '<div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted"><i class="fa-solid fa-spinner fa-spin fa-2x mb-2 text-primary"></i><div>Mengacak 20 soal dari bank soal...</div></div>';
+
+    try {
+        const res = await fetch(
+            `/api/kpi/quiz/soal-aktif?karyawan_id=${encodeURIComponent(empId)}&periode_bulan=${encodeURIComponent(periode)}&sesi_ke=${encodeURIComponent(sesi)}`,
+            { credentials: 'include' }
+        );
+        const json = await res.json();
+
+        if (!json.success) {
+            container.innerHTML = `<div class="alert alert-warning rounded-4">${json.message || 'Gagal memuat soal quiz.'}</div>`;
+            return;
+        }
+
+        currentQuestions = json.questions || [];
+        isSubmittedSession = Boolean(json.already_submitted);
+        const savedAnswers = (json.result && json.result.jawaban_json) ? json.result.jawaban_json : {};
+
+        if (isSubmittedSession && json.result) {
+            resultBanner.classList.remove('d-none');
+            document.getElementById('quizResultSummaryText').textContent =
+                `Jawaban benar: ${json.result.jumlah_benar} dari ${json.result.total_soal} soal. Skor otomatis tersimpan ke KPI HRD.`;
+            document.getElementById('resSikap').textContent = Number(json.result.skor_sikap || 0).toFixed(2);
+            document.getElementById('resProd').textContent = Number(json.result.skor_produktivitas || 0).toFixed(2);
+            document.getElementById('resKual').textContent = Number(json.result.skor_kualitas || 0).toFixed(2);
+            document.getElementById('resTotal').textContent = Number(json.result.skor_total || 0).toFixed(2);
+        }
+
+        if (currentQuestions.length === 0) {
+            container.innerHTML = '<div class="alert alert-info rounded-4">Belum ada soal tersedia di bank soal.</div>';
+            return;
+        }
+
+        container.innerHTML = currentQuestions.map((q, idx) => {
+            const badgeCls = q.aspek === 'SIKAP' ? 'bg-info text-dark' : (q.aspek === 'PRODUKTIVITAS' ? 'bg-warning text-dark' : 'bg-success');
+            const prevAns = savedAnswers[q.id] || savedAnswers[String(q.id)] || '';
+            const disabledAttr = isSubmittedSession ? 'disabled' : '';
+
+            const renderOpt = (letter, text) => {
+                const checkedAttr = prevAns === letter ? 'checked' : '';
+                return `
+                    <label class="quiz-option rounded-3 p-2 px-3 d-flex align-items-start gap-2 mb-2 bg-white">
+                        <input type="radio" class="form-check-input mt-1" name="q_${q.id}" value="${letter}" ${checkedAttr} ${disabledAttr} onchange="updateAnsweredCount()">
+                        <span class="small"><strong>${letter}.</strong> ${text}</span>
+                    </label>
+                `;
+            };
+
+            return `
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-primary small">Soal #${idx + 1} dari ${currentQuestions.length}</span>
+                        <span class="badge ${badgeCls}">${q.aspek}</span>
+                    </div>
+                    <p class="fw-semibold text-dark mb-3">${q.pertanyaan}</p>
+                    <div>
+                        ${renderOpt('A', q.opsi_a)}
+                        ${renderOpt('B', q.opsi_b)}
+                        ${renderOpt('C', q.opsi_c)}
+                        ${renderOpt('D', q.opsi_d)}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        updateAnsweredCount();
+        if (!isSubmittedSession) {
+            submitBar.classList.remove('d-none');
+        }
+    } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger rounded-4">Terjadi kesalahan saat memuat soal: ${err.message}</div>`;
+    }
+}
+
+async function submitJawabanQuiz(e) {
+    e.preventDefault();
+    if (isSubmittedSession) return;
+
+    const empId = getSelectedKaryawanId();
+    const periode = document.getElementById('quizPeriodeInput').value;
+    const sesi = document.getElementById('quizSesiSelect').value;
+
+    const answers = {};
+    const questionIds = [];
+    let unanswered = 0;
+
+    currentQuestions.forEach(q => {
+        questionIds.push(q.id);
+        const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+        if (checked) {
+            answers[q.id] = checked.value;
+        } else {
+            unanswered++;
+        }
+    });
+
+    if (unanswered > 0) {
+        alert(`Masih ada ${unanswered} soal yang belum dijawab. Harap lengkapi semua 20 soal sebelum mengirim.`);
+        return;
+    }
+
+    if (!confirm('Kirim jawaban Quiz sekarang? Jawaban tidak dapat diubah setelah dikirim.')) return;
+
+    const btn = document.getElementById('btnSubmitQuiz');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Menghitung Nilai...';
+
+    try {
+        const res = await fetch('/api/kpi/quiz/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                karyawan_id: empId,
+                periode_bulan: periode,
+                sesi_ke: sesi,
+                question_ids: questionIds,
+                answers
+            })
+        });
+        const json = await res.json();
+        alert(json.message || 'Quiz berhasil dikirim.');
+        if (json.success) {
+            await muatSoalQuiz();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    } catch (err) {
+        alert('Gagal mengirim jawaban quiz.');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i>Kirim Jawaban &amp; Hitung Nilai KPI';
+    }
+}
+</script>
+</body>
+</html>

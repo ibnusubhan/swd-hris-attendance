@@ -1,0 +1,825 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS System - Manajemen Absensi{% endblock %}
+{% block page_title %}Manajemen & Rekapitulasi Absensi Bulanan{% endblock %}
+
+{% block extra_css %}
+<style>
+    .absen-summary-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .absen-summary-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+    .table-absensi thead th {
+        background-color: #1e293b;
+        color: #f8fafc;
+        font-weight: 700;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.35px;
+        border-bottom: 2px solid #0f172a;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    .table-absensi tbody tr:hover {
+        background-color: #f1f5f9;
+    }
+    .table-absensi tbody td {
+        vertical-align: middle;
+        font-size: 0.82rem;
+        padding: 0.58rem 0.65rem;
+    }
+    .preset-btn.active-preset {
+        background-color: #0d6efd;
+        color: #fff;
+        border-color: #0d6efd;
+    }
+    .selfie-thumb {
+        width: 34px;
+        height: 34px;
+        object-fit: cover;
+        cursor: pointer;
+        border-radius: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards Rekapitulasi Cuti/Izin, Sakit, Alpha, Hadir -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="absen-summary-card p-3 border-start border-primary border-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-secondary small fw-bold">TOTAL CUTI / IZIN</span>
+                    <h3 class="fw-bold mb-0 mt-1 text-primary" id="rekapCuti">0</h3>
+                </div>
+                <div class="icon-box bg-primary text-white"><i class="fa-solid fa-calendar-days"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="absen-summary-card p-3 border-start border-warning border-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-secondary small fw-bold">TOTAL SAKIT</span>
+                    <h3 class="fw-bold mb-0 mt-1 text-dark" id="rekapSakit">0</h3>
+                </div>
+                <div class="icon-box bg-warning text-dark"><i class="fa-solid fa-suitcase-medical"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="absen-summary-card p-3 border-start border-danger border-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-secondary small fw-bold">TOTAL ALPHA</span>
+                    <h3 class="fw-bold mb-0 mt-1 text-danger" id="rekapAlpha">0</h3>
+                </div>
+                <div class="icon-box bg-danger text-white"><i class="fa-solid fa-user-xmark"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="absen-summary-card p-3 border-start border-success border-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-secondary small fw-bold">TOTAL HADIR</span>
+                    <h3 class="fw-bold mb-0 mt-1 text-success" id="rekapHadir">0</h3>
+                </div>
+                <div class="icon-box bg-success text-white"><i class="fa-solid fa-user-check"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabel Log Absensi & Lembur -->
+<div class="card stat-card p-4 mb-4 shadow-sm">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center mb-3 gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-calendar-check me-2 text-primary"></i>Log Kehadiran, Selfie & Lembur Karyawan
+            </h5>
+            <p class="text-muted small mb-0" id="activePeriodeInfo">Periode aktif: memuat...</p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- Pintasan Hari Cepat -->
+            <div class="btn-group btn-group-sm" role="group" aria-label="Pintasan Hari">
+                <button type="button" class="btn btn-outline-primary fw-semibold preset-btn" id="btnPreset7" onclick="filterLastDays(7)">7 Hari</button>
+                <button type="button" class="btn btn-outline-primary fw-semibold preset-btn" id="btnPreset10" onclick="filterLastDays(10)">10 Hari</button>
+                <button type="button" class="btn btn-outline-primary fw-semibold preset-btn" id="btnPreset15" onclick="filterLastDays(15)">15 Hari</button>
+            </div>
+
+            <!-- Pilihan Jumlah Baris -->
+            <div class="d-flex align-items-center gap-1">
+                <label for="absenPageSize" class="small fw-semibold text-secondary mb-0">Tampil:</label>
+                <select id="absenPageSize" class="form-select form-select-sm fw-semibold" style="width: auto;" onchange="changeAbsenPageSize()">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="openSelfieAbsenModal()">
+                <i class="fa-solid fa-camera me-1"></i> Absensi Selfie
+            </button>
+
+            <button type="button" class="btn btn-success btn-sm fw-semibold" onclick="exportExcel()">
+                <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+            </button>
+
+            <button type="button" class="btn btn-danger btn-sm fw-semibold" onclick="generateAlphaHarian()" title="Tandai otomatis ALPHA bagi karyawan aktif yang tidak absen pada hari kerja yang sudah lewat">
+                <i class="fa-solid fa-user-xmark me-1"></i> Generate Alpha
+            </button>
+
+        </div>
+    </div>
+
+    <!-- Panel Filter: Per Bulan, Custom Tanggal (Dari - S/d), Status, Tombol Filter & Reset, Pencarian -->
+    <div class="bg-light rounded-3 p-3 mb-3 border">
+        <div class="row g-2 align-items-end">
+            <!-- Filter Per Bulan -->
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="filterMonth" class="form-label small fw-bold text-dark mb-1">Filter Bulan</label>
+                <select id="filterMonth" class="form-select form-select-sm fw-semibold" onchange="applyMonthFilter()">
+                    <option value="">-- Custom / Tanggal --</option>
+                    <option value="01">Januari</option>
+                    <option value="02">Februari</option>
+                    <option value="03">Maret</option>
+                    <option value="04">April</option>
+                    <option value="05">Mei</option>
+                    <option value="06">Juni</option>
+                    <option value="07">Juli</option>
+                    <option value="08">Agustus</option>
+                    <option value="09">September</option>
+                    <option value="10">Oktober</option>
+                    <option value="11">November</option>
+                    <option value="12">Desember</option>
+                </select>
+            </div>
+
+            <!-- Tahun -->
+            <div class="col-6 col-md-2 col-lg-1">
+                <label for="filterYear" class="form-label small fw-bold text-dark mb-1">Tahun</label>
+                <select id="filterYear" class="form-select form-select-sm fw-semibold" onchange="applyMonthFilter()">
+                    <option value="2025">2025</option>
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+
+            <!-- Custom Dari Tanggal -->
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="filterStartDate" class="form-label small fw-bold text-dark mb-1">Dari Tanggal</label>
+                <input type="date" id="filterStartDate" class="form-control form-control-sm">
+            </div>
+
+            <!-- Custom Sampai Tanggal -->
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="filterEndDate" class="form-label small fw-bold text-dark mb-1">S/d Tanggal</label>
+                <input type="date" id="filterEndDate" class="form-control form-control-sm">
+            </div>
+
+            <!-- Filter Status Kehadiran -->
+            <div class="col-6 col-md-3 col-lg-1">
+                <label for="filterStatusAbsen" class="form-label small fw-bold text-dark mb-1">Status</label>
+                <select id="filterStatusAbsen" class="form-select form-select-sm" onchange="applyLocalAbsensiFilters()">
+                    <option value="">Semua</option>
+                    <option value="HADIR">HADIR</option>
+                    <option value="TERLAMBAT">TERLAMBAT</option>
+                    <option value="CUTI">CUTI</option>
+                    <option value="IZIN">IZIN</option>
+                    <option value="SAKIT">SAKIT</option>
+                    <option value="ALPHA">ALPHA</option>
+                </select>
+            </div>
+
+            <!-- Tombol Filter & Reset -->
+            <div class="col-6 col-md-4 col-lg-2 d-flex gap-1">
+                <button type="button" id="btnFilter" class="btn btn-primary btn-sm fw-semibold flex-fill" onclick="applyCustomDateRange()">
+                    <i class="fa-solid fa-filter me-1"></i> Filter
+                </button>
+                <button type="button" id="btnResetFilter" class="btn btn-dark btn-sm fw-semibold flex-fill" onclick="resetAbsensiFilters()">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Reset
+                </button>
+            </div>
+
+            <!-- Cari Nama / NIK -->
+            <div class="col-12 col-md-5 col-lg-2">
+                <label for="searchAbsensi" class="form-label small fw-bold text-dark mb-1">Cari Nama / NIK</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-primary"></i></span>
+                    <input type="text" id="searchAbsensi" class="form-control" placeholder="Nama / NIK / Jabatan..." oninput="applyLocalAbsensiFilters()">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle table-absensi mb-0">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 50px;">No</th>
+                    <th>NIK & Nama</th>
+                    <th>Jabatan</th>
+                    <th class="text-center">Shift</th>
+                    <th class="text-center">Tgl Absen</th>
+                    <th class="text-center">Jam Masuk / Keluar</th>
+                    <th class="text-center">Bukti & GPS</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Terlambat</th>
+                    <th>Jam Lembur (In - Out)</th>
+                </tr>
+            </thead>
+            <tbody id="absensiTableBody">
+                <tr><td colspan="10" class="text-center py-4 text-muted">Memuat data absensi...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+        <small class="text-muted fw-semibold" id="absensiPaginationInfo">Menampilkan 0 data</small>
+        <nav aria-label="Pagination Absensi">
+            <ul class="pagination pagination-sm mb-0" id="absensiPaginationNav"></ul>
+        </nav>
+    </div>
+</div>
+
+<!-- Modal Absensi Selfie -->
+<div class="modal fade" id="selfieAbsenModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-camera me-2 text-primary"></i>Input Absensi Selfie & Lokasi</h6>
+                <button type="button" class="btn-close btn-close-white" onclick="closeSelfieAbsenModal()"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-2">
+                    <label for="selfieShiftId" class="form-label small fw-bold mb-1">Pilih Shift Kerja</label>
+                    <select id="selfieShiftId" class="form-select form-select-sm"></select>
+                </div>
+                <div class="mb-2">
+                    <label for="selfieKaryawanId" class="form-label small fw-bold mb-1">Karyawan (User Login)</label>
+                    <select id="selfieKaryawanId" class="form-select form-select-sm"></select>
+                </div>
+                <div class="bg-black rounded-3 overflow-hidden text-center my-2 position-relative" style="min-height: 220px;">
+                    <video id="webcamVideo" autoplay playsinline class="w-100" style="max-height: 240px; object-fit: cover;"></video>
+                    <canvas id="webcamCanvas" class="d-none"></canvas>
+                </div>
+                <div class="small text-muted" id="gpsStatusText"><i class="fa-solid fa-location-dot me-1 text-danger"></i>Mengambil lokasi GPS...</div>
+            </div>
+            <div class="modal-footer bg-light justify-content-between">
+                <button type="button" class="btn btn-secondary btn-sm fw-semibold" onclick="closeSelfieAbsenModal()">Tutup</button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-success btn-sm fw-semibold" onclick="processSelfieAbsen('checkin')">
+                        <i class="fa-solid fa-right-to-bracket me-1"></i> Check-In
+                    </button>
+                    <button type="button" class="btn btn-warning btn-sm fw-semibold text-dark" onclick="processSelfieAbsen('checkout')">
+                        <i class="fa-solid fa-right-from-bracket me-1"></i> Check-Out
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let isLoadingAbsensi = false;
+let rawAbsensiData = [];
+let filteredAbsensiData = [];
+let absenPageSize = 10;
+let absenCurrentPage = 1;
+let selfieModalInstance = null;
+let mediaStream = null;
+let currentCoords = { lat: null, lng: null };
+
+document.addEventListener('DOMContentLoaded', function () {
+    const now = new Date();
+    const yr = String(now.getFullYear());
+    const mo = String(now.getMonth() + 1).padStart(2, '0');
+
+    const elYear = document.getElementById('filterYear');
+    const elMonth = document.getElementById('filterMonth');
+    if (elYear && ['2025', '2026', '2027'].includes(yr)) elYear.value = yr;
+    if (elMonth) elMonth.value = mo;
+
+    setMonthRange(parseInt(yr, 10), parseInt(mo, 10));
+    loadAbsensiData();
+});
+
+function formatDateLocalISO(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function setActivePresetButton(presetId = null) {
+    document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active-preset'));
+    if (presetId) {
+        const el = document.getElementById(presetId);
+        if (el) el.classList.add('active-preset');
+    }
+}
+
+function setMonthRange(yearNum, monthNum) {
+    const firstDay = new Date(yearNum, monthNum - 1, 1);
+    const lastDay = new Date(yearNum, monthNum, 0);
+
+    const elStart = document.getElementById('filterStartDate');
+    const elEnd = document.getElementById('filterEndDate');
+    if (elStart) elStart.value = formatDateLocalISO(firstDay);
+    if (elEnd) elEnd.value = formatDateLocalISO(lastDay);
+}
+
+function applyMonthFilter() {
+    const elMonth = document.getElementById('filterMonth');
+    const elYear = document.getElementById('filterYear');
+    const moVal = elMonth ? elMonth.value : '';
+    const yrVal = parseInt(elYear ? elYear.value : '2026', 10);
+
+    if (!moVal) return;
+    setActivePresetButton(null);
+    setMonthRange(yrVal, parseInt(moVal, 10));
+    loadAbsensiData();
+}
+
+function filterLastDays(daysCount) {
+    const nDays = parseInt(daysCount, 10) || 7;
+    const endObj = new Date();
+    const startObj = new Date();
+    startObj.setDate(endObj.getDate() - (nDays - 1));
+
+    const elMonth = document.getElementById('filterMonth');
+    if (elMonth) elMonth.value = '';
+
+    const elStart = document.getElementById('filterStartDate');
+    const elEnd = document.getElementById('filterEndDate');
+    if (elStart) elStart.value = formatDateLocalISO(startObj);
+    if (elEnd) elEnd.value = formatDateLocalISO(endObj);
+
+    setActivePresetButton(`btnPreset${nDays}`);
+    loadAbsensiData();
+}
+
+function applyCustomDateRange() {
+    const elMonth = document.getElementById('filterMonth');
+    if (elMonth) elMonth.value = '';
+    setActivePresetButton(null);
+    loadAbsensiData();
+}
+
+function resetAbsensiFilters() {
+    const now = new Date();
+    const yr = String(now.getFullYear());
+    const mo = String(now.getMonth() + 1).padStart(2, '0');
+
+    const elYear = document.getElementById('filterYear');
+    const elMonth = document.getElementById('filterMonth');
+    const elStatus = document.getElementById('filterStatusAbsen');
+    const elSearch = document.getElementById('searchAbsensi');
+
+    if (elYear && ['2025', '2026', '2027'].includes(yr)) elYear.value = yr;
+    if (elMonth) elMonth.value = mo;
+    if (elStatus) elStatus.value = '';
+    if (elSearch) elSearch.value = '';
+
+    setActivePresetButton(null);
+    setMonthRange(parseInt(yr, 10), parseInt(mo, 10));
+    loadAbsensiData();
+}
+
+function changeAbsenPageSize() {
+    const sel = document.getElementById('absenPageSize');
+    absenPageSize = parseInt(sel ? sel.value : '10', 10) || 10;
+    absenCurrentPage = 1;
+    renderAbsensiTable();
+}
+
+function goToAbsenPage(pageNum) {
+    absenCurrentPage = Math.max(1, pageNum);
+    renderAbsensiTable();
+}
+
+async function loadAbsensiData() {
+    if (isLoadingAbsensi) return;
+    isLoadingAbsensi = true;
+
+    const tbody = document.getElementById('absensiTableBody');
+    const elStart = document.getElementById('filterStartDate');
+    const elEnd = document.getElementById('filterEndDate');
+
+    const startDate = elStart ? elStart.value : '';
+    const endDate = elEnd ? elEnd.value : '';
+
+    if (!startDate || !endDate) {
+        isLoadingAbsensi = false;
+        return;
+    }
+
+    const infoPeriode = document.getElementById('activePeriodeInfo');
+    if (infoPeriode) {
+        infoPeriode.innerText = `Periode aktif: ${startDate} s/d ${endDate}`;
+    }
+
+    const url = `/api/absensi?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`;
+
+    try {
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat data absensi...</td></tr>`;
+        }
+
+        const res = await fetch(url);
+        const result = await res.json();
+
+        if (Array.isArray(result)) {
+            rawAbsensiData = result;
+        } else if (result && Array.isArray(result.data)) {
+            rawAbsensiData = result.data;
+        } else {
+            rawAbsensiData = [];
+        }
+
+        absenCurrentPage = 1;
+        applyLocalAbsensiFilters();
+    } catch (err) {
+        console.error(err);
+        rawAbsensiData = [];
+        filteredAbsensiData = [];
+        updateAbsensiSummary(rawAbsensiData);
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="10" class="text-center text-danger py-4">Gagal memuat data absensi dari server.</td></tr>`;
+        }
+    } finally {
+        isLoadingAbsensi = false;
+    }
+}
+
+function applyLocalAbsensiFilters() {
+    const keyword = (document.getElementById('searchAbsensi')?.value || '').trim().toLowerCase();
+    const statusFilter = (document.getElementById('filterStatusAbsen')?.value || '').trim().toUpperCase();
+
+    filteredAbsensiData = rawAbsensiData.filter(item => {
+        if (statusFilter) {
+            const st = String(item.status_kehadiran || '').trim().toUpperCase();
+            if (st !== statusFilter) return false;
+        }
+        if (keyword) {
+            const hay = `${item.nama_lengkap || ''} ${item.nik || ''} ${item.jabatan || ''} ${item.nama_shift || ''} ${item.status_kehadiran || ''}`.toLowerCase();
+            if (!hay.includes(keyword)) return false;
+        }
+        return true;
+    });
+
+    updateAbsensiSummary(filteredAbsensiData);
+    absenCurrentPage = 1;
+    renderAbsensiTable();
+}
+
+function updateAbsensiSummary(dataset) {
+    let totalCuti = 0;
+    let totalSakit = 0;
+    let totalAlpha = 0;
+    let totalHadir = 0;
+
+    (dataset || []).forEach(item => {
+        const statusUpper = String(item.status_kehadiran || '').toUpperCase();
+        if (statusUpper === 'CUTI' || statusUpper === 'IZIN') totalCuti++;
+        else if (statusUpper === 'SAKIT') totalSakit++;
+        else if (statusUpper === 'ALPHA') totalAlpha++;
+        else if (statusUpper === 'HADIR' || statusUpper === 'TERLAMBAT') totalHadir++;
+    });
+
+    const elCuti = document.getElementById('rekapCuti');
+    const elSakit = document.getElementById('rekapSakit');
+    const elAlpha = document.getElementById('rekapAlpha');
+    const elHadir = document.getElementById('rekapHadir');
+
+    if (elCuti) elCuti.innerText = totalCuti;
+    if (elSakit) elSakit.innerText = totalSakit;
+    if (elAlpha) elAlpha.innerText = totalAlpha;
+    if (elHadir) elHadir.innerText = totalHadir;
+}
+
+function showPhotoPreview(src, title) {
+    const existing = document.getElementById('absenPhotoPreviewModal');
+    if (existing) existing.remove();
+
+    const html = `
+        <div class="modal fade" id="absenPhotoPreviewModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow rounded-4 text-center">
+                    <div class="modal-header bg-dark text-white py-2">
+                        <h6 class="modal-title fw-bold"><i class="fa-solid fa-image me-2"></i>${title}</h6>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-3 bg-black">
+                        <img src="${src}" class="img-fluid rounded shadow" style="max-height: 400px; object-fit: contain;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', html);
+    const modal = new bootstrap.Modal(document.getElementById('absenPhotoPreviewModal'));
+    modal.show();
+}
+
+function renderAbsensiTable() {
+    const tbody = document.getElementById('absensiTableBody');
+    const infoEl = document.getElementById('absensiPaginationInfo');
+    const navEl = document.getElementById('absensiPaginationNav');
+    if (!tbody) return;
+
+    const totalItems = filteredAbsensiData.length;
+    if (totalItems === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted py-4">Belum ada data absensi pada periode/filter yang dipilih.</td></tr>`;
+        if (infoEl) infoEl.innerText = `Menampilkan 0 dari ${rawAbsensiData.length} data`;
+        if (navEl) navEl.innerHTML = '';
+        return;
+    }
+
+    const totalPages = Math.ceil(totalItems / absenPageSize);
+    if (absenCurrentPage > totalPages) absenCurrentPage = totalPages;
+
+    const startIdx = (absenCurrentPage - 1) * absenPageSize;
+    const endIdx = Math.min(startIdx + absenPageSize, totalItems);
+    const pageRows = filteredAbsensiData.slice(startIdx, endIdx);
+
+    let html = '';
+    pageRows.forEach((item, idx) => {
+        const statusUpper = String(item.status_kehadiran || '').toUpperCase();
+        let badgeStatus = `<span class="badge bg-success text-white fw-bold px-2 py-1">HADIR</span>`;
+        if (statusUpper === 'TERLAMBAT') {
+            badgeStatus = `<span class="badge bg-danger text-white fw-bold px-2 py-1">TERLAMBAT</span>`;
+        } else if (statusUpper === 'SAKIT') {
+            badgeStatus = `<span class="badge bg-warning text-dark fw-bold px-2 py-1">SAKIT</span>`;
+        } else if (statusUpper === 'IZIN' || statusUpper === 'CUTI') {
+            badgeStatus = `<span class="badge bg-info text-dark fw-bold px-2 py-1">${statusUpper}</span>`;
+        } else if (statusUpper === 'ALPHA') {
+            badgeStatus = `<span class="badge bg-dark text-white fw-bold px-2 py-1">ALPHA</span>`;
+        }
+
+        let lemburInfo = '<span class="text-muted">-</span>';
+        if (item.jam_lembur_mulai && item.jam_lembur_selesai) {
+            lemburInfo = `
+                <div class="fw-bold text-primary">${item.jam_lembur_mulai} s.d ${item.jam_lembur_selesai}</div>
+                <small class="text-secondary">Total: ${item.total_jam_lembur || '0 Jam'} (${item.status_lembur || 'Pending'})</small>
+            `;
+        }
+
+        const tglClean = item.tanggal ? String(item.tanggal).split('T')[0] : '-';
+
+        const fotoInHtml = item.foto_masuk
+            ? `<img src="${item.foto_masuk}" alt="Masuk" class="selfie-thumb border shadow-sm" onclick="showPhotoPreview('${item.foto_masuk}', 'Foto Masuk - ${item.nama_lengkap || ''}')" title="Foto Check-In">`
+            : '';
+        const fotoOutHtml = item.foto_keluar
+            ? `<img src="${item.foto_keluar}" alt="Keluar" class="selfie-thumb border shadow-sm" onclick="showPhotoPreview('${item.foto_keluar}', 'Foto Keluar - ${item.nama_lengkap || ''}')" title="Foto Check-Out">`
+            : '';
+        const gpsHtml = (item.latitude && item.longitude)
+            ? `<a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-1" title="Lihat Lokasi GPS"><i class="fa-solid fa-location-dot"></i></a>`
+            : '';
+
+        const buktiCell = (fotoInHtml || fotoOutHtml || gpsHtml)
+            ? `<div class="d-flex align-items-center justify-content-center gap-1">${fotoInHtml}${fotoOutHtml}${gpsHtml}</div>`
+            : `<span class="text-muted">-</span>`;
+
+        html += `
+            <tr>
+                <td class="text-center fw-semibold">${startIdx + idx + 1}</td>
+                <td>
+                    <div class="fw-bold text-dark">${item.nama_lengkap || '-'}</div>
+                    <small class="text-muted">NIK: ${item.nik || '-'}</small>
+                </td>
+                <td class="fw-semibold">${item.jabatan || '-'}</td>
+                <td class="text-center"><span class="badge bg-secondary text-white px-2 py-1">${item.nama_shift || 'Reguler'}</span></td>
+                <td class="text-center text-nowrap fw-semibold">${tglClean}</td>
+                <td class="text-center"><code>${item.jam_masuk || '-'} / ${item.jam_keluar || '-'}</code></td>
+                <td class="text-center">${buktiCell}</td>
+                <td class="text-center">${badgeStatus}</td>
+                <td class="text-center">${item.menit_terlambat ? `<span class="badge bg-danger text-white">${item.menit_terlambat} Menit</span>` : '<span class="text-muted">-</span>'}</td>
+                <td>${lemburInfo}</td>
+            </tr>
+        `;
+    });
+
+    tbody.innerHTML = html;
+
+    if (infoEl) {
+        infoEl.innerText = `Menampilkan ${startIdx + 1} – ${endIdx} dari ${totalItems} data terfilter (Total periode: ${rawAbsensiData.length})`;
+    }
+
+    if (navEl) {
+        if (totalPages <= 1) {
+            navEl.innerHTML = '';
+        } else {
+            let pHtml = `
+                <li class="page-item ${absenCurrentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="goToAbsenPage(${absenCurrentPage - 1}); return false;">Prev</a>
+                </li>
+            `;
+            let startP = Math.max(1, absenCurrentPage - 2);
+            let endP = Math.min(totalPages, startP + 4);
+            if (endP - startP < 4) startP = Math.max(1, endP - 4);
+
+            for (let p = startP; p <= endP; p++) {
+                pHtml += `
+                    <li class="page-item ${p === absenCurrentPage ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="goToAbsenPage(${p}); return false;">${p}</a>
+                    </li>
+                `;
+            }
+
+            pHtml += `
+                <li class="page-item ${absenCurrentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="goToAbsenPage(${absenCurrentPage + 1}); return false;">Next</a>
+                </li>
+            `;
+            navEl.innerHTML = pHtml;
+        }
+    }
+}
+
+async function openSelfieAbsenModal() {
+    const modalEl = document.getElementById('selfieAbsenModal');
+    if (!modalEl) return;
+    if (!selfieModalInstance) {
+        selfieModalInstance = new bootstrap.Modal(modalEl);
+    }
+
+    try {
+        const [resShift, resEmp] = await Promise.all([
+            fetch('/api/shift'),
+            fetch('/api/karyawan')
+        ]);
+        const dataShift = await resShift.json();
+        const dataEmp = await resEmp.json();
+
+        const shiftSelect = document.getElementById('selfieShiftId');
+        if (shiftSelect) {
+            shiftSelect.innerHTML = (dataShift.success && dataShift.data.length > 0)
+                ? dataShift.data.map(s => `<option value="${s.id}">${s.nama_shift} (${s.jam_masuk || '-'} - ${s.jam_keluar || '-'})</option>`).join('')
+                : `<option value="">Reguler</option>`;
+        }
+
+        let loggedUser = {};
+        try {
+            loggedUser = JSON.parse(localStorage.getItem('hris_user') || '{}');
+        } catch (_) {}
+
+        const empSelect = document.getElementById('selfieKaryawanId');
+        if (empSelect) {
+            const listEmp = (dataEmp.success && Array.isArray(dataEmp.data)) ? dataEmp.data : [];
+            empSelect.innerHTML = listEmp.map(k => `<option value="${k.id}">${k.nama_lengkap} (${k.nik || '-'})</option>`).join('');
+            if (loggedUser.id && listEmp.some(k => String(k.id) === String(loggedUser.id))) {
+                empSelect.value = loggedUser.id;
+            }
+        }
+
+        selfieModalInstance.show();
+        startWebcam();
+        captureGeoLocation();
+    } catch (err) {
+        alert('Gagal memuat data shift / karyawan.');
+    }
+}
+
+function captureGeoLocation() {
+    const gpsText = document.getElementById('gpsStatusText');
+    currentCoords = { lat: null, lng: null };
+    if (!navigator.geolocation) {
+        if (gpsText) gpsText.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1 text-warning"></i>Browser tidak mendukung GPS.`;
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            currentCoords.lat = pos.coords.latitude.toFixed(6);
+            currentCoords.lng = pos.coords.longitude.toFixed(6);
+            if (gpsText) gpsText.innerHTML = `<i class="fa-solid fa-location-dot me-1 text-success"></i>GPS: ${currentCoords.lat}, ${currentCoords.lng}`;
+        },
+        () => {
+            if (gpsText) gpsText.innerHTML = `<i class="fa-solid fa-location-dot me-1 text-secondary"></i>Lokasi GPS tidak aktif / izin ditolak.`;
+        },
+        { timeout: 6000 }
+    );
+}
+
+async function startWebcam() {
+    const video = document.getElementById('webcamVideo');
+    try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        if (video) video.srcObject = mediaStream;
+    } catch (err) {
+        alert('Gagal mengakses kamera. Izinkan akses kamera pada browser Anda.');
+    }
+}
+
+function stopWebcam() {
+    if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+    }
+}
+
+function closeSelfieAbsenModal() {
+    stopWebcam();
+    if (selfieModalInstance) selfieModalInstance.hide();
+}
+
+async function processSelfieAbsen(type) {
+    const video = document.getElementById('webcamVideo');
+    const canvas = document.getElementById('webcamCanvas');
+    const shiftId = document.getElementById('selfieShiftId')?.value || null;
+    const karyawanId = document.getElementById('selfieKaryawanId')?.value || null;
+
+    if (!karyawanId) {
+        alert('Pilih karyawan terlebih dahulu.');
+        return;
+    }
+    if (!video || !canvas) return;
+
+    canvas.width = video.videoWidth || 320;
+    canvas.height = video.videoHeight || 240;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageBase64 = canvas.toDataURL('image/jpeg', 0.75);
+
+    const endpoint = type === 'checkin' ? '/api/absensi/selfie/checkin' : '/api/absensi/selfie/checkout';
+
+    try {
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                karyawan_id: parseInt(karyawanId, 10),
+                shift_id: shiftId ? parseInt(shiftId, 10) : null,
+                image: imageBase64,
+                latitude: currentCoords.lat,
+                longitude: currentCoords.lng
+            })
+        });
+        const result = await res.json();
+        alert(result.message || 'Proses selesai.');
+        if (result.success) {
+            closeSelfieAbsenModal();
+            await loadAbsensiData();
+        }
+    } catch (err) {
+        alert('Gagal mengirim data absensi selfie.');
+    }
+}
+
+function exportExcel() {
+    const startDate = document.getElementById('filterStartDate')?.value || '';
+    const endDate = document.getElementById('filterEndDate')?.value || '';
+    const status = document.getElementById('filterStatusAbsen')?.value || '';
+    const search = document.getElementById('searchAbsensi')?.value || '';
+
+    const params = new URLSearchParams();
+    if (startDate) params.set('start_date', startDate);
+    if (endDate) params.set('end_date', endDate);
+    if (status) params.set('status', status);
+    if (search.trim()) params.set('search', search.trim());
+
+    window.location.href = `/api/absensi/export?${params.toString()}`;
+}
+async function generateAlphaHarian() {
+    const startDate = document.getElementById('filterStartDate')?.value || '';
+    const endDate = document.getElementById('filterEndDate')?.value || '';
+
+    if (!startDate || !endDate) {
+        alert('Pilih rentang tanggal terlebih dahulu.');
+        return;
+    }
+
+    const ok = confirm(
+        `Proses Generate Alpha akan menandai status ALPHA bagi karyawan aktif yang belum memiliki catatan absensi/cuti/izin/sakit pada hari kerja (Senin–Jumat) yang sudah lewat dalam periode ${startDate} s/d ${endDate}.\n\nLanjutkan?`
+    );
+    if (!ok) return;
+
+    try {
+        const res = await fetch('/api/absensi/generate-alpha', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ start_date: startDate, end_date: endDate })
+        });
+        const result = await res.json();
+        alert(result.message || 'Proses selesai.');
+        if (result.success) {
+            await loadAbsensiData();
+        }
+    } catch (err) {
+        alert('Gagal menjalankan proses Generate Alpha.');
+    }
+}
+</script>
+{% endblock %}

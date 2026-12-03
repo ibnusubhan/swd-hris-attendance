@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Karyawan - HRIS APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --swd-navy: #0f294a;
+            --swd-blue: #1d4ed8;
+            --swd-bg: #f1f5f9;
+        }
+        body {
+            background-color: var(--swd-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .swd-navbar {
+            background: linear-gradient(90deg, #0b1f3a 0%, #163a66 100%);
+            box-shadow: 0 2px 10px rgba(15, 41, 74, 0.18);
+        }
+        .brand-logo-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+        }
+        .brand-logo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .card-main {
+            border: none;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 41, 74, 0.06);
+        }
+        .table thead th {
+            background-color: #0f294a;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .table tbody td {
+            vertical-align: middle;
+            font-size: 0.88rem;
+        }
+        .badge-status {
+            font-size: 0.74rem;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .detail-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+        .detail-value {
+            font-size: 0.92rem;
+            color: #0f172a;
+            font-weight: 500;
+        }
+        .nav-pills .nav-link.active {
+            background-color: #0f294a;
+        }
+        .nav-pills .nav-link {
+            color: #334155;
+            font-weight: 600;
+            font-size: 0.86rem;
+        }
+        .avatar-preview {
+            width: 84px;
+            height: 84px;
+            border-radius: 14px;
+            object-fit: cover;
+            border: 2px solid #cbd5e1;
+            background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark swd-navbar sticky-top">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/dashboard">
+            <div class="brand-logo-box">
+                <img src="/logo.png" alt="Logo PT SWD" onerror="this.style.display='none'">
+            </div>
+            <span>HRIS APP <small class="fw-normal opacity-75" style="font-size: 0.78rem;">| PT Sangwan Dinasindo</small></span>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="topNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard"><i class="fa-solid fa-chart-pie me-1"></i> Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active fw-semibold" href="/master-karyawan"><i class="fa-solid fa-users me-1"></i> Master Karyawan</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/absensi-admin"><i class="fa-solid fa-clock me-1"></i> Rekap Absensi</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/approval-cuti"><i class="fa-solid fa-calendar-check me-1"></i> Approval Cuti/Izin</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/absensi-karyawan"><i class="fa-solid fa-id-card me-1"></i> Portal Karyawan</a>
+                </li>
+                <li class="nav-item ms-lg-2">
+                    <a class="btn btn-sm btn-outline-light rounded-pill px-3" href="/logout">
+                        <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">Data Master Karyawan</h4>
+            <p class="text-muted small mb-0">Kelola biodata karyawan, status kepegawaian, jatah cuti, riwayat absensi &amp; alpha, serta import massal.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-primary fw-semibold px-3" onclick="openImportModal()">
+                <i class="fa-solid fa-file-import me-1"></i> Import Karyawan
+            </button>
+            <button class="btn btn-outline-secondary fw-semibold px-3" onclick="resetCutiTahunan()" title="Reset jatah cuti tahunan seluruh karyawan aktif menjadi 12 hari">
+                <i class="fa-solid fa-rotate me-1"></i> Reset Cuti Tahunan (12)
+            </button>
+            <button class="btn btn-primary fw-semibold px-3" onclick="openAddModal()">
+                <i class="fa-solid fa-user-plus me-1"></i> Tambah Karyawan
+            </button>
+        </div>
+    </div>
+
+    <div class="card card-main mb-4">
+        <div class="card-body p-3">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Cari nama, NIK, NIP, jabatan, atau departemen...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select id="statusFilter" class="form-select">
+                        <option value="">Semua Status Kepegawaian</option>
+                        <option value="PKWTT">PKWTT (Tetap)</option>
+                        <option value="PKWT">PKWT (Kontrak)</option>
+                        <option value="MAGANG">MAGANG</option>
+                        <option value="YAYASAN">YAYASAN</option>
+                    </select>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <span class="badge bg-light text-dark border px-3 py-2" id="totalBadge">Total: 0 Karyawan</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-main">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-3">No</th>
+                            <th>NIK</th>
+                            <th>Nama Lengkap</th>
+                            <th>Jabatan &amp; Dept</th>
+                            <th>Status</th>
+                            <th>Tgl Masuk</th>
+                            <th>Habis Kontrak</th>
+                            <th class="text-center">Sisa Cuti</th>
+                            <th class="text-center pe-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="karyawanTableBody">
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">Memuat data karyawan...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL IMPORT KARYAWAN SEKALIGUS -->
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-file-import me-2"></i>Import Karyawan Sekaligus</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="small text-muted">
+                        Kolom utama: <code>nama_lengkap</code>, <code>nik</code>, <code>jabatan</code>, <code>departemen</code>, <code>status_karyawan</code>, <code>jenis_kelamin</code>, <code>no_hp</code>, <code>email</code>, <code>tgl_diterima</code>.
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="downloadTemplateCsv()">
+                        <i class="fa-solid fa-download me-1"></i> Download Template CSV
+                    </button>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">1. Pilih File Excel (.xlsx / .xls) atau CSV (.csv)</label>
+                    <input type="file" id="importFileInput" class="form-control" accept=".xlsx,.xls,.csv,.txt" onchange="handleImportFileChange(event)">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">2. Atau Paste Data CSV / Baris Teks Langsung</label>
+                    <textarea id="importCsvTextarea" class="form-control font-monospace small" rows="6" placeholder="nama_lengkap,nik,jabatan,departemen,status_karyawan,jenis_kelamin,no_hp,email,tgl_diterima&#10;Budi Santoso,SWD-010,Operator,Produksi,PKWT,Laki-laki,081234567890,budi@swd.co.id,2026-11-26"></textarea>
+                </div>
+
+                <div id="importPreviewBox" class="alert alert-info py-2 px-3 small d-none"></div>
+                <div id="importResultBox" class="alert py-2 px-3 small d-none"></div>
+            </div>
+            <div class="modal-footer bg-light rounded-bottom-4">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-primary fw-semibold" id="btnSubmitImport" onclick="submitImportKaryawan()">
+                    <i class="fa-solid fa-upload me-1"></i> Proses Import
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TAMBAH / EDIT BIODATA LENGKAP KARYAWAN -->
+<div class="modal fade" id="karyawanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white rounded-top-4">
+                <h5 class="modal-title fw-bold" id="karyawanModalTitle">Tambah Karyawan</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="karyawanForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="empId">
+
+                    <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded-3 border">
+                        <img id="fotoProfilPreview" src="/logo.png" alt="Foto Profil" class="avatar-preview" onerror="this.src='/logo.png'">
+                        <div class="flex-grow-1">
+                            <label class="form-label fw-semibold mb-1">Foto Profil Karyawan</label>
+                            <input type="file" id="fotoProfilFile" class="form-control form-control-sm" accept="image/*" onchange="handleFotoUpload(event)">
+                            <input type="hidden" id="foto_profil">
+                            <div class="form-text">Format gambar (JPG/PNG), otomatis dikompresi ringan agar tersimpan rapi.</div>
+                        </div>
+                    </div>
+
+                    <ul class="nav nav-pills mb-3 gap-1" id="formBiodataTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabKepegawaian" type="button">1. Kepegawaian &amp; Kontrak</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPribadi" type="button">2. Identitas &amp; Alamat</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdministrasi" type="button">3. BPJS, Bank &amp; Darurat</button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="tabKepegawaian">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">NIK Karyawan <span class="text-danger">*</span></label>
+                                    <input type="text" id="nik" class="form-control" required placeholder="Contoh: SWD-001">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">NIP</label>
+                                    <input type="text" id="nip" class="form-control" placeholder="Nomor Induk Pegawai (opsional)">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Nama Lengkap <span class="text-danger">*</span></label>
+                                    <input type="text" id="nama_lengkap" class="form-control" required placeholder="Nama lengkap sesuai KTP">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Departemen</label>
+                                    <input type="text" id="departemen" class="form-control" list="listDepartemen" placeholder="Contoh: Produksi, HRD, IT">
+                                    <datalist id="listDepartemen"></datalist>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Jabatan <span class="text-danger">*</span></label>
+                                    <input type="text" id="jabatan" class="form-control" list="listJabatan" required placeholder="Contoh: Operator, Admin, Staff">
+                                    <datalist id="listJabatan"></datalist>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Status Kepegawaian <span class="text-danger">*</span></label>
+                                    <select id="status_karyawan" class="form-select" required onchange="toggleKontrakField()">
+                                        <option value="PKWT">PKWT (Kontrak)</option>
+                                        <option value="PKWTT">PKWTT (Tetap)</option>
+                                        <option value="MAGANG">MAGANG</option>
+                                        <option value="YAYASAN">YAYASAN</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Tanggal Diterima / Masuk</label>
+                                    <input type="date" id="tgl_diterima" class="form-control">
+                                </div>
+                                <div class="col-md-4" id="kontrakFieldWrapper">
+                                    <label class="form-label fw-semibold">Tanggal Habis Kontrak</label>
+                                    <input type="date" id="tgl_habis_kontrak" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Jatah Cuti (Hari)</label>
+                                    <input type="number" id="jatah_cuti" class="form-control" value="12" min="0" max="60">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tabPribadi">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">NIK KTP (16 Digit)</label>
+                                    <input type="text" id="nik_ktp" class="form-control" maxlength="20" placeholder="3216xxxxxxxxxxxx">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Jenis Kelamin</label>
+                                    <select id="jenis_kelamin" class="form-select">
+                                        <option value="Laki-laki">Laki-laki</option>
+                                        <option value="Perempuan">Perempuan</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Golongan Darah</label>
+                                    <select id="golongan_darah" class="form-select">
+                                        <option value="">-</option>
+                                        <option value="A">A</option>
+                                        <option value="B">B</option>
+                                        <option value="AB">AB</option>
+                                        <option value="O">O</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Tempat Lahir</label>
+                                    <input type="text" id="tempat_lahir" class="form-control" placeholder="Contoh: Bekasi">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Tanggal Lahir</label>
+                                    <input type="date" id="tanggal_lahir" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Agama</label>
+                                    <select id="agama" class="form-select">
+                                        <option value="">-</option>
+                                        <option value="Islam">Islam</option>
+                                        <option value="Kristen">Kristen</option>
+                                        <option value="Katolik">Katolik</option>
+                                        <option value="Hindu">Hindu</option>
+                                        <option value="Buddha">Buddha</option>
+                                        <option value="Konghucu">Konghucu</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Status Pernikahan</label>
+                                    <select id="status_pernikahan" class="form-select">
+                                        <option value="">-</option>
+                                        <option value="Belum Menikah">Belum Menikah</option>
+                                        <option value="Menikah">Menikah</option>
+                                        <option value="Cerai">Cerai</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Pendidikan Terakhir</label>
+                                    <input type="text" id="pendidikan_terakhir" class="form-control" placeholder="SMA/SMK, D3, S1">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">No. HP / WhatsApp</label>
+                                    <input type="text" id="no_hp" class="form-control" placeholder="08xxxxxxxxxx">
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label fw-semibold">Email Pribadi / Perusahaan</label>
+                                    <input type="email" id="email" class="form-control" placeholder="nama@email.com">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Alamat Sesuai KTP</label>
+                                    <textarea id="alamat_ktp" class="form-control" rows="2" placeholder="Alamat lengkap sesuai KTP"></textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Alamat Domisili Saat Ini</label>
+                                    <textarea id="alamat_domisili" class="form-control" rows="2" placeholder="Alamat tempat tinggal sekarang"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tabAdministrasi">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">No. BPJS Kesehatan</label>
+                                    <input type="text" id="no_bpjs_kesehatan" class="form-control" placeholder="Nomor kartu BPJS Kesehatan">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">No. BPJS Ketenagakerjaan</label>
+                                    <input type="text" id="no_bpjs_ketenagakerjaan" class="form-control" placeholder="Nomor kartu BPJS TK">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">No. NPWP</label>
+                                    <input type="text" id="no_npwp" class="form-control" placeholder="Nomor NPWP">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Nama Bank</label>
+                                    <input type="text" id="nama_bank" class="form-control" placeholder="Contoh: BCA, Mandiri, BRI">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">No. Rekening</label>
+                                    <input type="text" id="no_rekening" class="form-control" placeholder="Nomor rekening gaji">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Nama Kontak Darurat</label>
+                                    <input type="text" id="kontak_darurat_nama" class="form-control" placeholder="Nama keluarga / wali">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">No. HP Kontak Darurat</label>
+                                    <input type="text" id="kontak_darurat_hp" class="form-control" placeholder="08xxxxxxxxxx">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Simpan Biodata
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DETAIL BIODATA & RIWAYAT ABSENSI / ALPHA -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-primary text-white rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-address-card me-2"></i>Profil Lengkap &amp; Riwayat Kehadiran Karyawan</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4" id="detailModalBody">
+                <div class="text-center py-4 text-muted">Memuat profil karyawan...</div>
+            </div>
+            <div class="modal-footer bg-light rounded-bottom-4">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL PROSES RESIGN KARYAWAN -->
+<div class="modal fade" id="resignModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-danger text-white rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-slash me-2"></i>Proses Karyawan Resign</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="resignForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="resignEmpId">
+                    <p class="small text-muted">Karyawan akan dipindahkan ke menu <strong>Karyawan Resign</strong> dan tidak lagi terhitung sebagai karyawan aktif.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nama Karyawan</label>
+                        <input type="text" id="resignEmpName" class="form-control" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tanggal Resign Efektif</label>
+                        <input type="date" id="tglResign" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Alasan Resign</label>
+                        <textarea id="alasanResign" class="form-control" rows="2" placeholder="Contoh: Habis kontrak, Pindah kerja, Keperluan keluarga"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger fw-semibold">Konfirmasi Resign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let karyawanModal, detailModal, resignModal, importModal;
+    let parsedImportRows = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        karyawanModal = new bootstrap.Modal(document.getElementById('karyawanModal'));
+        detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+        resignModal = new bootstrap.Modal(document.getElementById('resignModal'));
+        importModal = new bootstrap.Modal(document.getElementById('importModal'));
+
+        loadDatalistOptions();
+        loadKaryawan();
+
+        document.getElementById('searchInput').addEventListener('input', debounce(loadKaryawan, 250));
+        document.getElementById('statusFilter').addEventListener('change', loadKaryawan);
+        document.getElementById('karyawanForm').addEventListener('submit', saveKaryawan);
+        document.getElementById('resignForm').addEventListener('submit', submitResign);
+    });
+
+    function debounce(fn, delay) {
+        let t;
+        return (...args) => {
+            clearTimeout(t);
+            t = setTimeout(() => fn(...args), delay);
+        };
+    }
+
+    function openImportModal() {
+        parsedImportRows = [];
+        document.getElementById('importFileInput').value = '';
+        document.getElementById('importCsvTextarea').value = '';
+        const prev = document.getElementById('importPreviewBox');
+        const res = document.getElementById('importResultBox');
+        prev.classList.add('d-none');
+        res.classList.add('d-none');
+        importModal.show();
+    }
+
+    function downloadTemplateCsv() {
+        const csv = [
+            'nama_lengkap,nik,jabatan,departemen,status_karyawan,jenis_kelamin,no_hp,email,tgl_diterima',
+            'Budi Santoso,SWD-010,Operator,Produksi,PKWT,Laki-laki,081234567890,budi@swd.co.id,2026-11-26',
+            'Siti Aminah,SWD-011,Admin HRD,HRD,PKWTT,Perempuan,081298765432,siti@swd.co.id,2026-11-26'
+        ].join('\r\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'template-import-karyawan.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function normalizeImportKey(k) {
+        const raw = String(k || '')
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '');
+
+        const aliasMap = {
+            no: 'no',
+            no_ktp_nik: 'nik_ktp',
+            no_ktp: 'nik_ktp',
+            nik_ktp: 'nik_ktp',
+            nik_karyawan: 'nik',
+            no_nik: 'nik',
+            nama: 'nama_lengkap',
+            nama_pegawai: 'nama_lengkap',
+            nama_karyawan: 'nama_lengkap',
+            full_name: 'nama_lengkap',
+            fullname: 'nama_lengkap',
+            jenis_kelamin: 'jenis_kelamin',
+            gender: 'jenis_kelamin',
+            jk: 'jenis_kelamin',
+            tgl_lahir: 'tanggal_lahir',
+            tanggal_lahir: 'tanggal_lahir',
+            jabatan: 'jabatan',
+            posisi: 'jabatan',
+            role: 'jabatan',
+            pendidikan: 'pendidikan_terakhir',
+            pendidikan_terakhir: 'pendidikan_terakhir',
+            status: 'status_karyawan',
+            status_karyawan: 'status_karyawan',
+            status_kepegawaian: 'status_karyawan',
+            tgl_diterima: 'tgl_diterima',
+            tanggal_diterima: 'tgl_diterima',
+            tgl_masuk: 'tgl_diterima',
+            tanggal_masuk: 'tgl_diterima',
+            alamat: 'alamat_domisili',
+            alamat_domisili: 'alamat_domisili',
+            alamat_ktp: 'alamat_ktp',
+            dept: 'departemen',
+            department: 'departemen',
+            departemen: 'departemen',
+            hp: 'no_hp',
+            no_hp: 'no_hp',
+            no_telp: 'no_hp',
+            telepon: 'no_hp',
+            whatsapp: 'no_hp'
+        };
+
+        return aliasMap[raw] || raw;
+    }
+
+    function extractRowsFromSheet(sheet, sheetName = '') {
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        if (!Array.isArray(matrix) || matrix.length === 0) return [];
+
+        let headerRowIndex = -1;
+        for (let i = 0; i < matrix.length; i++) {
+            const normCells = matrix[i].map(normalizeImportKey);
+            if (normCells.includes('nama_lengkap') || normCells.includes('nik_ktp') || normCells.includes('nik')) {
+                headerRowIndex = i;
+                break;
+            }
+        }
+
+        if (headerRowIndex === -1) return [];
+
+        const headers = matrix[headerRowIndex].map(normalizeImportKey);
+        const isMagangSheet = String(sheetName).toUpperCase().includes('MAGANG');
+        const rows = [];
+
+        for (let r = headerRowIndex + 1; r < matrix.length; r++) {
+            const rowCells = matrix[r];
+            if (!Array.isArray(rowCells)) continue;
+
+            const obj = {};
+            headers.forEach((key, idx) => {
+                if (!key || key === 'no') return;
+                const val = rowCells[idx];
+                obj[key] = val === null || val === undefined ? '' : String(val).trim();
+            });
+
+            if (isMagangSheet && !obj.status_karyawan) {
+                obj.status_karyawan = 'MAGANG';
+            }
+
+            const hasName = Boolean(obj.nama_lengkap);
+            const hasNik = Boolean(obj.nik || obj.nik_ktp);
+            const isHeaderRepeat =
+                obj.nama_lengkap.toLowerCase() === 'nama_lengkap' ||
+                obj.nama_lengkap.toLowerCase() === 'nama lengkap';
+
+            if (!isHeaderRepeat && (hasName || hasNik)) {
+                rows.push(obj);
+            }
+        }
+
+        return rows;
+    }
+
+    async function handleImportFileChange(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const prev = document.getElementById('importPreviewBox');
+        const res = document.getElementById('importResultBox');
+        res.classList.add('d-none');
+
+        try {
+            const lowerName = file.name.toLowerCase();
+            if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt')) {
+                const text = await file.text();
+                document.getElementById('importCsvTextarea').value = text;
+                parsedImportRows = [];
+                prev.className = 'alert alert-info py-2 px-3 small';
+                prev.textContent = `File "${file.name}" dimuat ke kotak teks CSV. Klik "Proses Import" untuk menyimpan.`;
+                prev.classList.remove('d-none');
+                return;
+            }
+
+            if (typeof XLSX === 'undefined') {
+                prev.className = 'alert alert-warning py-2 px-3 small';
+                prev.textContent = 'Library XLSX belum termuat. Silakan simpan file Excel sebagai CSV atau paste ke kotak teks di bawah.';
+                prev.classList.remove('d-none');
+                return;
+            }
+
+            const buffer = await file.arrayBuffer();
+            const wb = XLSX.read(buffer, { type: 'array' });
+
+            let rows = [];
+            let matchedSheet = '';
+            for (const sheetName of wb.SheetNames) {
+                const candidate = extractRowsFromSheet(wb.Sheets[sheetName]);
+                if (candidate.length > 0) {
+                    rows = candidate;
+                    matchedSheet = sheetName;
+                    break;
+                }
+            }
+
+            parsedImportRows = rows;
+
+            if (parsedImportRows.length > 0) {
+                prev.className = 'alert alert-success py-2 px-3 small';
+                prev.textContent = `Terbaca ${parsedImportRows.length} baris data karyawan dari "${file.name}" (sheet: ${matchedSheet}). Klik "Proses Import" untuk menyimpan.`;
+            } else {
+                const firstSheet = wb.SheetNames[0];
+                const sampleObj = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' })[0] || {};
+                const detectedCols = Object.keys(sampleObj).join(', ') || 'tidak ada kolom';
+                prev.className = 'alert alert-warning py-2 px-3 small';
+                prev.textContent = `0 baris cocok dari "${file.name}". Kolom terdeteksi: [${detectedCols}]. Pastikan ada kolom nama/nama_lengkap atau nik, atau paste CSV di bawah.`;
+            }
+            prev.classList.remove('d-none');
+        } catch (err) {
+            prev.className = 'alert alert-danger py-2 px-3 small';
+            prev.textContent = 'Gagal membaca file: ' + err.message;
+            prev.classList.remove('d-none');
+        }
+    }
+
+    async function submitImportKaryawan() {
+        const btn = document.getElementById('btnSubmitImport');
+        const resBox = document.getElementById('importResultBox');
+        const csvText = document.getElementById('importCsvTextarea').value.trim();
+
+        let payload = {};
+        if (parsedImportRows.length > 0) {
+            payload = { rows: parsedImportRows };
+        } else if (csvText) {
+            payload = { csv_text: csvText };
+        } else {
+            resBox.className = 'alert alert-warning py-2 px-3 small';
+            resBox.textContent = 'Tidak ada baris valid dari file Excel dan kotak CSV masih kosong. Periksa header kolom file atau isi kotak CSV.';
+            resBox.classList.remove('d-none');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Memproses...';
+
+        try {
+            const resp = await fetch('/api/karyawan/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const rawText = await resp.text();
+            let data = {};
+            try {
+                data = JSON.parse(rawText);
+            } catch (_) {
+                throw new Error(`Endpoint /api/karyawan/import mengembalikan respons non-JSON (HTTP ${resp.status}).`);
+            }
+
+            if (!resp.ok && data.success === undefined) {
+                throw new Error(data.message || `HTTP ${resp.status}`);
+            }
+
+            resBox.className = `alert ${data.success ? 'alert-success' : 'alert-danger'} py-2 px-3 small`;
+            resBox.textContent = data.message || (data.success ? 'Import berhasil.' : 'Import gagal.');
+            resBox.classList.remove('d-none');
+
+            if (data.success) {
+                parsedImportRows = [];
+                loadKaryawan();
+                loadDatalistOptions();
+            }
+        } catch (err) {
+            resBox.className = 'alert alert-danger py-2 px-3 small';
+            resBox.textContent = 'Gagal memproses import: ' + err.message;
+            resBox.classList.remove('d-none');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-upload me-1"></i> Proses Import';
+        }
+    }
+
+    async function loadDatalistOptions() {
+        try {
+            const [deptRes, jabRes] = await Promise.all([
+                fetch('/api/departemen').then(r => r.json()).catch(() => ({ data: [] })),
+                fetch('/api/jabatan').then(r => r.json()).catch(() => ({ data: [] }))
+            ]);
+
+            const deptList = document.getElementById('listDepartemen');
+            if (deptList && Array.isArray(deptRes.data)) {
+                deptList.innerHTML = deptRes.data.map(d => `<option value="${escapeHtml(d.nama_departemen)}"></option>`).join('');
+            }
+
+            const jabList = document.getElementById('listJabatan');
+            if (jabList && Array.isArray(jabRes.data)) {
+                jabList.innerHTML = jabRes.data.map(j => `<option value="${escapeHtml(j.nama_jabatan)}"></option>`).join('');
+            }
+        } catch (_) {}
+    }
+
+    function toggleKontrakField() {
+        const st = document.getElementById('status_karyawan').value;
+        const wrap = document.getElementById('kontrakFieldWrapper');
+        const input = document.getElementById('tgl_habis_kontrak');
+        if (st === 'PKWTT') {
+            wrap.style.opacity = '0.5';
+            input.value = '';
+        } else {
+            wrap.style.opacity = '1';
+        }
+    }
+
+    function handleFotoUpload(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxDim = 420;
+                let w = img.width;
+                let h = img.height;
+                if (w > h && w > maxDim) {
+                    h = Math.round((h * maxDim) / w);
+                    w = maxDim;
+                } else if (h >= w && h > maxDim) {
+                    w = Math.round((w * maxDim) / h);
+                    h = maxDim;
+                }
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                const compressed = canvas.toDataURL('image/jpeg', 0.78);
+                document.getElementById('foto_profil').value = compressed;
+                document.getElementById('fotoProfilPreview').src = compressed;
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function getStatusBadge(status) {
+        const s = (status || 'PKWT').toUpperCase();
+        if (s === 'PKWTT') return '<span class="badge bg-success badge-status">PKWTT</span>';
+        if (s === 'PKWT') return '<span class="badge bg-warning text-dark badge-status">PKWT</span>';
+        if (s === 'MAGANG') return '<span class="badge bg-info text-dark badge-status">MAGANG</span>';
+        if (s === 'YAYASAN') return '<span class="badge bg-secondary badge-status">YAYASAN</span>';
+        return `<span class="badge bg-dark badge-status">${escapeHtml(s)}</span>`;
+    }
+
+    async function loadKaryawan() {
+        const search = encodeURIComponent(document.getElementById('searchInput').value.trim());
+        const status = encodeURIComponent(document.getElementById('statusFilter').value);
+        const tbody = document.getElementById('karyawanTableBody');
+
+        try {
+            const resp = await fetch(`/api/karyawan?search=${search}&status=${status}`);
+            const result = await resp.json();
+            const list = result.data || [];
+
+            document.getElementById('totalBadge').textContent = `Total: ${list.length} Karyawan`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada data karyawan yang sesuai.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map((emp, idx) => `
+                <tr>
+                    <td class="ps-3">${idx + 1}</td>
+                    <td class="fw-semibold">${escapeHtml(emp.nik || '-')}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="${emp.foto_profil ? escapeHtml(emp.foto_profil) : '/logo.png'}"
+                                 alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover;border:1px solid #e2e8f0;"
+                                 onerror="this.src='/logo.png'">
+                            <span class="fw-semibold text-dark">${escapeHtml(emp.nama_lengkap)}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div>${escapeHtml(emp.jabatan || '-')}</div>
+                        <small class="text-muted">${escapeHtml(emp.departemen || '-')}</small>
+                    </td>
+                    <td>${getStatusBadge(emp.status_karyawan)}</td>
+                    <td>${escapeHtml(emp.tgl_diterima || '-')}</td>
+                    <td>${emp.status_karyawan === 'PKWTT' ? '<span class="text-muted">-</span>' : escapeHtml(emp.tgl_habis_kontrak || '-')}</td>
+                    <td class="text-center">
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fw-semibold">
+                            ${emp.jatah_cuti ?? 12} Hari
+                        </span>
+                    </td>
+                    <td class="text-center pe-3">
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-info" title="Lihat Profil & Riwayat Absensi/Alpha" onclick="openDetailModal(${emp.id})">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                            <button class="btn btn-outline-primary" title="Edit Biodata Lengkap" onclick="openEditModal(${emp.id})">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button class="btn btn-outline-danger" title="Proses Resign" onclick="openResignModal(${emp.id}, '${escapeJs(emp.nama_lengkap)}')">
+                                <i class="fa-solid fa-user-slash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            console.error(err);
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-danger">Gagal memuat data karyawan.</td></tr>';
+        }
+    }
+
+    function resetFormFields() {
+        document.getElementById('karyawanForm').reset();
+        document.getElementById('empId').value = '';
+        document.getElementById('foto_profil').value = '';
+        document.getElementById('fotoProfilFile').value = '';
+        document.getElementById('fotoProfilPreview').src = '/logo.png';
+        document.getElementById('jatah_cuti').value = 12;
+        toggleKontrakField();
+    }
+
+    function openAddModal() {
+        resetFormFields();
+        document.getElementById('karyawanModalTitle').textContent = 'Tambah Karyawan Baru (Biodata Lengkap)';
+        const firstTab = document.querySelector('#formBiodataTabs button[data-bs-target="#tabKepegawaian"]');
+        if (firstTab) bootstrap.Tab.getOrCreateInstance(firstTab).show();
+        karyawanModal.show();
+    }
+
+    async function openEditModal(id) {
+        resetFormFields();
+        document.getElementById('karyawanModalTitle').textContent = 'Edit Biodata Lengkap Karyawan';
+        const firstTab = document.querySelector('#formBiodataTabs button[data-bs-target="#tabKepegawaian"]');
+        if (firstTab) bootstrap.Tab.getOrCreateInstance(firstTab).show();
+
+        try {
+            const resp = await fetch(`/api/karyawan/${id}`);
+            const result = await resp.json();
+            if (!result.success || !result.data) {
+                alert(result.message || 'Data karyawan tidak ditemukan.');
+                return;
+            }
+            const d = result.data;
+            document.getElementById('empId').value = d.id;
+            document.getElementById('nik').value = d.nik || '';
+            document.getElementById('nip').value = d.nip || '';
+            document.getElementById('nama_lengkap').value = d.nama_lengkap || '';
+            document.getElementById('departemen').value = d.departemen || '';
+            document.getElementById('jabatan').value = d.jabatan || '';
+            document.getElementById('status_karyawan').value = (d.status_karyawan || 'PKWT').toUpperCase();
+            document.getElementById('tgl_diterima').value = d.tgl_diterima || '';
+            document.getElementById('tgl_habis_kontrak').value = d.tgl_habis_kontrak || '';
+            document.getElementById('jatah_cuti').value = d.jatah_cuti ?? 12;
+
+            document.getElementById('nik_ktp').value = d.nik_ktp || '';
+            document.getElementById('jenis_kelamin').value = d.jenis_kelamin || 'Laki-laki';
+            document.getElementById('golongan_darah').value = d.golongan_darah || '';
+            document.getElementById('tempat_lahir').value = d.tempat_lahir || '';
+            document.getElementById('tanggal_lahir').value = d.tanggal_lahir || '';
+            document.getElementById('agama').value = d.agama || '';
+            document.getElementById('status_pernikahan').value = d.status_pernikahan || '';
+            document.getElementById('pendidikan_terakhir').value = d.pendidikan_terakhir || '';
+            document.getElementById('no_hp').value = d.no_hp || '';
+            document.getElementById('email').value = d.email || '';
+            document.getElementById('alamat_ktp').value = d.alamat_ktp || '';
+            document.getElementById('alamat_domisili').value = d.alamat_domisili || '';
+
+            document.getElementById('no_bpjs_kesehatan').value = d.no_bpjs_kesehatan || '';
+            document.getElementById('no_bpjs_ketenagakerjaan').value = d.no_bpjs_ketenagakerjaan || '';
+            document.getElementById('no_npwp').value = d.no_npwp || '';
+            document.getElementById('nama_bank').value = d.nama_bank || '';
+            document.getElementById('no_rekening').value = d.no_rekening || '';
+            document.getElementById('kontak_darurat_nama').value = d.kontak_darurat_nama || '';
+            document.getElementById('kontak_darurat_hp').value = d.kontak_darurat_hp || '';
+
+            document.getElementById('foto_profil').value = d.foto_profil || '';
+            document.getElementById('fotoProfilPreview').src = d.foto_profil || '/logo.png';
+
+            toggleKontrakField();
+            karyawanModal.show();
+        } catch (err) {
+            console.error(err);
+            alert('Gagal mengambil detail karyawan.');
+        }
+    }
+
+    async function saveKaryawan(e) {
+        e.preventDefault();
+        const empId = document.getElementById('empId').value;
+        const payload = {
+            nik: document.getElementById('nik').value.trim(),
+            nip: document.getElementById('nip').value.trim(),
+            nama_lengkap: document.getElementById('nama_lengkap').value.trim(),
+            departemen: document.getElementById('departemen').value.trim(),
+            jabatan: document.getElementById('jabatan').value.trim(),
+            status_karyawan: document.getElementById('status_karyawan').value,
+            tgl_diterima: document.getElementById('tgl_diterima').value || null,
+            tgl_habis_kontrak: document.getElementById('tgl_habis_kontrak').value || null,
+            jatah_cuti: parseInt(document.getElementById('jatah_cuti').value, 10) || 12,
+            nik_ktp: document.getElementById('nik_ktp').value.trim(),
+            jenis_kelamin: document.getElementById('jenis_kelamin').value,
+            golongan_darah: document.getElementById('golongan_darah').value,
+            tempat_lahir: document.getElementById('tempat_lahir').value.trim(),
+            tanggal_lahir: document.getElementById('tanggal_lahir').value || null,
+            agama: document.getElementById('agama').value,
+            status_pernikahan: document.getElementById('status_pernikahan').value,
+            pendidikan_terakhir: document.getElementById('pendidikan_terakhir').value.trim(),
+            no_hp: document.getElementById('no_hp').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            alamat_ktp: document.getElementById('alamat_ktp').value.trim(),
+            alamat_domisili: document.getElementById('alamat_domisili').value.trim(),
+            no_bpjs_kesehatan: document.getElementById('no_bpjs_kesehatan').value.trim(),
+            no_bpjs_ketenagakerjaan: document.getElementById('no_bpjs_ketenagakerjaan').value.trim(),
+            no_npwp: document.getElementById('no_npwp').value.trim(),
+            nama_bank: document.getElementById('nama_bank').value.trim(),
+            no_rekening: document.getElementById('no_rekening').value.trim(),
+            kontak_darurat_nama: document.getElementById('kontak_darurat_nama').value.trim(),
+            kontak_darurat_hp: document.getElementById('kontak_darurat_hp').value.trim(),
+            foto_profil: document.getElementById('foto_profil').value || null
+        };
+
+        try {
+            const url = empId ? `/api/karyawan/${empId}` : '/api/karyawan';
+            const method = empId ? 'PUT' : 'POST';
+            const resp = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await resp.json();
+            if (result.success) {
+                karyawanModal.hide();
+                loadKaryawan();
+                loadDatalistOptions();
+            } else {
+                alert(result.message || 'Gagal menyimpan data karyawan.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Terjadi kesalahan saat menyimpan data.');
+        }
+    }
+
+    async function openDetailModal(id) {
+        const body = document.getElementById('detailModalBody');
+        body.innerHTML = '<div class="text-center py-4 text-muted">Memuat profil dan riwayat kehadiran...</div>';
+        detailModal.show();
+
+        try {
+            const [empResp, absResp] = await Promise.all([
+                fetch(`/api/karyawan/${id}`).then(r => r.json()),
+                fetch(`/api/karyawan/${id}/rekap-absensi`).then(r => r.json())
+            ]);
+
+            if (!empResp.success || !empResp.data) {
+                body.innerHTML = '<div class="alert alert-danger">Data karyawan tidak ditemukan.</div>';
+                return;
+            }
+
+            const d = empResp.data;
+            const sum = (absResp.success && absResp.summary) ? absResp.summary : { hadir: 0, terlambat: 0, sakit: 0, cuti: 0, izin: 0, alpha: 0 };
+            const absRows = (absResp.success && Array.isArray(absResp.data)) ? absResp.data : [];
+
+            const absTableHtml = absRows.length === 0
+                ? '<div class="text-center py-3 text-muted small">Belum ada catatan riwayat absensi/alpha untuk karyawan ini.</div>'
+                : `
+                    <div class="table-responsive" style="max-height:280px;overflow-y:auto;">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Shift</th>
+                                    <th>Masuk</th>
+                                    <th>Keluar</th>
+                                    <th>Status</th>
+                                    <th>Terlambat</th>
+                                    <th>Lembur</th>
+                                    <th>Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${absRows.map(r => {
+                                    const st = (r.status_kehadiran || '').toUpperCase();
+                                    let badge = '<span class="badge bg-secondary">-</span>';
+                                    if (st === 'HADIR') badge = '<span class="badge bg-success">HADIR</span>';
+                                    else if (st === 'TERLAMBAT') badge = '<span class="badge bg-warning text-dark">TERLAMBAT</span>';
+                                    else if (st === 'ALPHA') badge = '<span class="badge bg-danger">ALPHA</span>';
+                                    else if (st === 'SAKIT') badge = '<span class="badge bg-info text-dark">SAKIT</span>';
+                                    else if (st === 'CUTI') badge = '<span class="badge bg-primary">CUTI</span>';
+                                    else if (st === 'IZIN') badge = '<span class="badge bg-dark">IZIN</span>';
+
+                                    return `
+                                        <tr>
+                                            <td>${escapeHtml(r.tanggal || '-')}</td>
+                                            <td>${escapeHtml(r.nama_shift || 'Reguler')}</td>
+                                            <td>${escapeHtml(r.jam_masuk || '-')}</td>
+                                            <td>${escapeHtml(r.jam_keluar || '-')}</td>
+                                            <td>${badge}</td>
+                                            <td>${r.menit_terlambat ? `${r.menit_terlambat} mnt` : '-'}</td>
+                                            <td>${escapeHtml(r.total_jam_lembur || '-')}</td>
+                                            <td>${escapeHtml(r.keterangan || '-')}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+            body.innerHTML = `
+                <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-4 border-bottom">
+                    <img src="${d.foto_profil ? escapeHtml(d.foto_profil) : '/logo.png'}"
+                         alt="" class="avatar-preview" onerror="this.src='/logo.png'">
+                    <div>
+                        <h5 class="fw-bold mb-1">${escapeHtml(d.nama_lengkap)} ${getStatusBadge(d.status_karyawan)}</h5>
+                        <div class="text-muted small">NIK: <strong>${escapeHtml(d.nik || '-')}</strong> | NIP: <strong>${escapeHtml(d.nip || '-')}</strong> | ${escapeHtml(d.jabatan || '-')} (${escapeHtml(d.departemen || '-')})</div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><div class="detail-label">NIK KTP</div><div class="detail-value">${escapeHtml(d.nik_ktp || '-')}</div></div>
+                    <div class="col-md-3"><div class="detail-label">Jenis Kelamin / Gol. Darah</div><div class="detail-value">${escapeHtml(d.jenis_kelamin || '-')} / ${escapeHtml(d.golongan_darah || '-')}</div></div>
+                    <div class="col-md-3"><div class="detail-label">Tempat, Tanggal Lahir</div><div class="detail-value">${escapeHtml(d.tempat_lahir || '-')}, ${escapeHtml(d.tanggal_lahir || '-')}</div></div>
+                    <div class="col-md-3"><div class="detail-label">Agama / Status Nikah</div><div class="detail-value">${escapeHtml(d.agama || '-')} / ${escapeHtml(d.status_pernikahan || '-')}</div></div>
+
+                    <div class="col-md-3"><div class="detail-label">Pendidikan Terakhir</div><div class="detail-value">${escapeHtml(d.pendidikan_terakhir || '-')}</div></div>
+                    <div class="col-md-3"><div class="detail-label">No. HP / Email</div><div class="detail-value">${escapeHtml(d.no_hp || '-')} / ${escapeHtml(d.email || '-')}</div></div>
+                    <div class="col-md-3"><div class="detail-label">Tanggal Diterima</div><div class="detail-value">${escapeHtml(d.tgl_diterima || '-')}</div></div>
+                    <div class="col-md-3"><div class="detail-label">Habis Kontrak / Sisa Cuti</div><div class="detail-value">${d.status_karyawan === 'PKWTT' ? 'Tetap' : escapeHtml(d.tgl_habis_kontrak || '-')} • <strong>${d.jatah_cuti ?? 12} hr</strong></div></div>
+
+                    <div class="col-md-6"><div class="detail-label">Alamat KTP</div><div class="detail-value">${escapeHtml(d.alamat_ktp || '-')}</div></div>
+                    <div class="col-md-6"><div class="detail-label">Alamat Domisili</div><div class="detail-value">${escapeHtml(d.alamat_domisili || '-')}</div></div>
+
+                    <div class="col-md-4"><div class="detail-label">BPJS Kesehatan / TK</div><div class="detail-value">${escapeHtml(d.no_bpjs_kesehatan || '-')} / ${escapeHtml(d.no_bpjs_ketenagakerjaan || '-')}</div></div>
+                    <div class="col-md-4"><div class="detail-label">NPWP</div><div class="detail-value">${escapeHtml(d.no_npwp || '-')}</div></div>
+                    <div class="col-md-4"><div class="detail-label">Bank &amp; No. Rekening</div><div class="detail-value">${escapeHtml(d.nama_bank || '-')} - ${escapeHtml(d.no_rekening || '-')}</div></div>
+
+                    <div class="col-md-12"><div class="detail-label">Kontak Darurat</div><div class="detail-value">${escapeHtml(d.kontak_darurat_nama || '-')} (${escapeHtml(d.kontak_darurat_hp || '-')})</div></div>
+                </div>
+
+                <h6 class="fw-bold mb-2"><i class="fa-solid fa-calendar-days me-1 text-primary"></i> Rekap &amp; Riwayat Absensi / Alpha</h6>
+                <div class="row g-2 mb-3 text-center">
+                    <div class="col"><div class="p-2 rounded bg-success-subtle text-success fw-bold">Hadir: ${sum.hadir}</div></div>
+                    <div class="col"><div class="p-2 rounded bg-warning-subtle text-warning-emphasis fw-bold">Terlambat: ${sum.terlambat}</div></div>
+                    <div class="col"><div class="p-2 rounded bg-danger-subtle text-danger fw-bold">Alpha: ${sum.alpha}</div></div>
+                    <div class="col"><div class="p-2 rounded bg-info-subtle text-info-emphasis fw-bold">Sakit: ${sum.sakit}</div></div>
+                    <div class="col"><div class="p-2 rounded bg-primary-subtle text-primary fw-bold">Cuti: ${sum.cuti}</div></div>
+                    <div class="col"><div class="p-2 rounded bg-secondary-subtle text-secondary fw-bold">Izin: ${sum.izin}</div></div>
+                </div>
+                ${absTableHtml}
+            `;
+        } catch (err) {
+            console.error(err);
+            body.innerHTML = '<div class="alert alert-danger">Gagal memuat profil lengkap karyawan.</div>';
+        }
+    }
+
+    function openResignModal(id, nama) {
+        document.getElementById('resignEmpId').value = id;
+        document.getElementById('resignEmpName').value = nama;
+        document.getElementById('tglResign').value = new Date().toISOString().split('T')[0];
+        document.getElementById('alasanResign').value = '';
+        resignModal.show();
+    }
+
+    async function submitResign(e) {
+        e.preventDefault();
+        const id = document.getElementById('resignEmpId').value;
+        const payload = {
+            tgl_resign: document.getElementById('tglResign').value,
+            alasan_resign: document.getElementById('alasanResign').value.trim()
+        };
+
+        try {
+            const resp = await fetch(`/api/karyawan/${id}/resign`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await resp.json();
+            if (result.success) {
+                resignModal.hide();
+                loadKaryawan();
+            } else {
+                alert(result.message || 'Gagal memproses resign.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Terjadi kesalahan saat memproses resign.');
+        }
+    }
+
+    async function resetCutiTahunan() {
+        if (!confirm('Reset jatah cuti tahunan seluruh karyawan aktif menjadi 12 hari?')) return;
+        try {
+            const resp = await fetch('/api/karyawan/reset-cuti-tahunan', { method: 'POST' });
+            const result = await resp.json();
+            alert(result.message || 'Selesai.');
+            if (result.success) loadKaryawan();
+        } catch (err) {
+            console.error(err);
+            alert('Gagal mereset cuti tahunan.');
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+        return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+</script>
+</body>
+</html>

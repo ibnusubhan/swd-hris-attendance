@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS - Portal Pengajuan & Cuti{% endblock %}
+{% block page_title %}Portal Pengajuan Terpadu{% endblock %}
+
+{% block content %}
+<!-- NAVIGASI TAB ATAS -->
+<ul class="nav nav-pills mb-4 gap-2">
+    <li class="nav-item">
+        <a class="nav-link active fw-semibold shadow-sm" href="/form-pengajuan"><i class="fa-solid fa-file-pen me-2"></i>Form Pengajuan</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-secondary bg-white border shadow-sm" href="/approval-cuti"><i class="fa-solid fa-shield-halved me-2"></i>Pusat Approval</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-secondary bg-white border shadow-sm" href="#"><i class="fa-solid fa-calendar-days me-2"></i>Calendar Cuti Team</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-secondary bg-white border shadow-sm" href="/dashboard"><i class="fa-solid fa-chart-pie me-2"></i>Dashboard & Statistik</a>
+    </li>
+</ul>
+
+<!-- INFORMASI PROFIL & SALDO CUTI -->
+<div class="card border-0 shadow-sm p-4 mb-4 bg-white rounded-3">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <div class="d-flex flex-wrap gap-4 mb-2">
+                <div><small class="text-muted d-block">Name:</small><strong class="fs-5 text-dark" id="lblNama">Memuat...</strong></div>
+                <div><small class="text-muted d-block">Department:</small><strong class="fs-5 text-dark" id="lblDept">-</strong></div>
+                <div><small class="text-muted d-block">No. Contact:</small><strong class="text-dark" id="lblKontak">-</strong></div>
+                <div><small class="text-muted d-block">Authority:</small><span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="lblRole">General user</span></div>
+            </div>
+            <div class="text-muted small mt-2">
+                Saldo Cuti Tahunan: <span class="text-success fw-bold">9 Hari</span> &bull; Terpakai: <span class="text-danger fw-bold">3 Hari</span> &bull; Total Hak Cuti: <span class="text-dark fw-bold">12 Hari</span>
+            </div>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="/approval-cuti" class="btn btn-outline-primary btn-sm fw-semibold me-2"><i class="fa-solid fa-list-check me-1"></i> Approval Status</a>
+            <button class="btn btn-primary btn-sm fw-semibold" onclick="alert('Fitur unduh resume segera hadir!')"><i class="fa-solid fa-download me-1"></i> Download Resume</button>
+        </div>
+    </div>
+</div>
+
+<!-- 4 KARTU FORM UTAMA -->
+<div class="row g-4">
+    
+    <!-- 1. PERMOHONAN IZIN SAKIT -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 p-3 rounded-3 bg-white">
+            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-heart-pulse text-danger me-2"></i>Permohonan izin sakit</h6>
+            <form onsubmit="kirimPengajuan(event, 'Sakit')">
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">From Date:</label>
+                    <input type="date" class="form-control form-control-sm" id="sakitMulai" value="2026-10-20" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">To Date:</label>
+                    <input type="date" class="form-control form-control-sm" id="sakitSelesai" value="2026-10-20" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">Upload Surat Keterangan Dokter (SKD):</label>
+                    <input type="file" class="form-control form-control-sm" id="sakitFile">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-muted fw-semibold">Diagnosa / Catatan:</label>
+                    <textarea class="form-control form-control-sm" id="sakitKet" rows="3" placeholder="Contoh: Sakit tipes & anjuran istirahat dokter..." required></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Request</button>
+                    <button type="reset" class="btn btn-light btn-sm border">Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. PENGAJUAN CUTI -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 p-3 rounded-3 bg-white">
+            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-calendar-days text-success me-2"></i>Pengajuan Cuti</h6>
+            <form onsubmit="kirimPengajuan(event, 'Cuti')">
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">From Date:</label>
+                    <input type="date" class="form-control form-control-sm" id="cutiMulai" value="2026-10-20" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">To Date:</label>
+                    <input type="date" class="form-control form-control-sm" id="cutiSelesai" value="2026-10-20" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">Kategori Cuti:</label>
+                    <select class="form-select form-select-sm" id="cutiJenis">
+                        <option>Cuti Tahunan</option>
+                        <option>Cuti Melahirkan</option>
+                        <option>Cuti Ibadah (Haji/Umroh)</option>
+                        <option>Cuti Menikah</option>
+                        <option>Cuti Khusus/Kemalangan</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-muted fw-semibold">Reason:</label>
+                    <textarea class="form-control form-control-sm" id="cutiKet" rows="3" placeholder="Keperluan keluarga / acara pernikahan..." required></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Request</button>
+                    <button type="reset" class="btn btn-light btn-sm border">Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. PERMOHONAN DATANG TERLAMBAT -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 p-3 rounded-3 bg-white">
+            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-clock text-warning me-2"></i>Permohonan Datang Terlambat</h6>
+            <form onsubmit="kirimPengajuan(event, 'Terlambat')">
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">Date:</label>
+                    <input type="date" class="form-control form-control-sm" id="telatTanggal" value="2026-10-20" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">Estimasi Masuk:</label>
+                    <input type="time" class="form-control form-control-sm" id="telatJam" value="09:30" required>
+                </div>
+                <div class="mb-3" style="margin-bottom: 2.2rem !important;">
+                    <label class="form-label small text-muted fw-semibold">Reason:</label>
+                    <textarea class="form-control form-control-sm" id="telatKet" rows="3" placeholder="Kendaraan mogok / urusan mendadak..." required></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Request</button>
+                    <button type="reset" class="btn btn-light btn-sm border">Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. PERMOHONAN IZIN KELUAR KANTOR -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 p-3 rounded-3 bg-white">
+            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-person-walking-arrow-right text-info me-2"></i>Izin Keluar Kantor</h6>
+            <form onsubmit="kirimPengajuan(event, 'Keluar Kantor')">
+                <div class="mb-2">
+                    <label class="form-label small text-muted fw-semibold">Date:</label>
+                    <input type="date" class="form-control form-control-sm" id="keluarTanggal" value="2026-10-20" required>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small text-muted fw-semibold">From Time:</label>
+                        <input type="time" class="form-control form-control-sm" id="keluarJamMulai" value="10:00" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small text-muted fw-semibold">To Time:</label>
+                        <input type="time" class="form-control form-control-sm" id="keluarJamSelesai" value="13:00" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-muted fw-semibold">Reason:</label>
+                    <textarea class="form-control form-control-sm" id="keluarKet" rows="3" placeholder="Mengambil dokumen / inspeksi..." required></textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Request</button>
+                    <button type="reset" class="btn btn-light btn-sm border">Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Ambil data user dari session / localStorage jika ada
+    const userData = JSON.parse(localStorage.getItem('hris_user') || '{}');
+    if (userData.nama_lengkap) {
+        document.getElementById('lblNama').innerText = userData.nama_lengkap;
+        document.getElementById('lblDept').innerText = userData.departemen || 'Operational';
+        document.getElementById('lblRole').innerText = userData.role || 'General user';
+    } else {
+        document.getElementById('lblNama').innerText = "Budi Santoso";
+        document.getElementById('lblDept').innerText = "QA Department";
+    }
+});
+
+async function kirimPengajuan(e, tipe) {
+    e.preventDefault();
+    let payload = { jenis: tipe };
+
+    if (tipe === 'Sakit') {
+        payload.tgl_mulai = document.getElementById('sakitMulai').value;
+        payload.tgl_selesai = document.getElementById('sakitSelesai').value;
+        payload.keterangan = document.getElementById('sakitKet').value;
+    } else if (tipe === 'Cuti') {
+        payload.tgl_mulai = document.getElementById('cutiMulai').value;
+        payload.tgl_selesai = document.getElementById('cutiSelesai').value;
+        payload.jenis = document.getElementById('cutiJenis').value;
+        payload.keterangan = document.getElementById('cutiKet').value;
+    } else if (tipe === 'Terlambat') {
+        payload.tgl_mulai = document.getElementById('telatTanggal').value;
+        payload.tgl_selesai = document.getElementById('telatTanggal').value;
+        payload.jam_estimasi_masuk = document.getElementById('telatJam').value;
+        payload.keterangan = '[Datang Terlambat] ' + document.getElementById('telatKet').value;
+    } else if (tipe === 'Keluar Kantor') {
+        payload.tgl_mulai = document.getElementById('keluarTanggal').value;
+        payload.tgl_selesai = document.getElementById('keluarTanggal').value;
+        payload.jam_keluar = document.getElementById('keluarJamMulai').value;
+        payload.jam_kembali = document.getElementById('keluarJamSelesai').value;
+        payload.keterangan = '[Izin Keluar] ' + document.getElementById('keluarKet').value;
+    }
+
+    try {
+        const res = await fetch('/api/pengajuan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.success) {
+            alert('Pengajuan berhasil dikirim!');
+            location.reload();
+        } else {
+            alert('Gagal: ' + json.message);
+        }
+    } catch(err) {
+        console.error(err);
+        alert('Terjadi kesalahan koneksi.');
+    }
+}
+</script>
+{% endblock %}

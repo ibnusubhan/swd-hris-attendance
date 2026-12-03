@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HRIS System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    {% block extra_css %}{% endblock %}
+
+    <style>
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        #content-wrapper,
+        .container-fluid {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .top-navbar {
+            gap: 10px;
+        }
+
+        .top-navbar-right {
+            min-width: 0;
+        }
+
+        #topNavbarUserName {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+        }
+
+        @media (max-width: 768px) {
+            #content-wrapper {
+                width: 100% !important;
+                margin-left: 0 !important;
+            }
+
+            .top-navbar {
+                flex-wrap: wrap !important;
+                padding: 10px 12px !important;
+                gap: 6px !important;
+            }
+
+            .top-navbar-left {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+
+            .top-navbar h5,
+            .top-navbar .page-title {
+                font-size: 0.92rem !important;
+                line-height: 1.25 !important;
+                margin-bottom: 0 !important;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .top-navbar-right {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                gap: 8px;
+                padding-top: 4px;
+                border-top: 1px solid #eef2f6;
+            }
+
+            .top-navbar .system-status-badge {
+                display: none !important;
+            }
+
+            #topNavbarUserName {
+                max-width: 65%;
+                font-size: 0.8rem !important;
+            }
+
+            .top-navbar .btn-logout {
+                padding: 0.28rem 0.6rem !important;
+                font-size: 0.78rem !important;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                z-index: 1045;
+                transform: translateX(-100%);
+                transition: transform 0.2s ease;
+            }
+
+            #sidebar.active,
+            #sidebar.show {
+                transform: translateX(0);
+            }
+
+            #content-wrapper > .container-fluid {
+                padding: 12px !important;
+            }
+
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<nav id="sidebar">
+    <div class="sidebar-brand d-flex align-items-center justify-content-between">
+        <span><i class="fa-solid fa-users-gear text-primary me-2"></i> HRIS APP</span>
+        <button class="btn btn-sm d-lg-none" type="button" onclick="toggleSidebar()" aria-label="Tutup Menu">
+            <i class="fa-solid fa-xmark fs-5"></i>
+        </button>
+    </div>
+
+    {% set raw_session_role = (session.get('user_role') or session.get('role') or '') | lower %}
+    {% set is_hr_or_super = raw_session_role in ['superadmin', 'hrd', 'admin'] %}
+    {% set is_kpi_viewer = raw_session_role in ['superadmin', 'hrd', 'admin', 'direktur', 'manager'] %}
+    {% set is_superadmin = raw_session_role == 'superadmin' %}
+
+    <div class="nav flex-column mt-3" id="sidebarNavMenu">
+        <!-- 1. DASHBOARD -->
+        <a href="/dashboard" class="nav-link {% if active_menu == 'dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-chart-pie"></i> Dashboard
+        </a>
+
+        <!-- 2. DATA KARYAWAN (Superadmin, HRD, Admin) -->
+        <div class="nav-item role-menu {% if not is_hr_or_super %}d-none{% endif %}" data-roles="superadmin,hrd,admin">
+            <a href="#menuKaryawan" class="nav-link d-flex align-items-center justify-content-between" data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="menuKaryawan">
+                <span><i class="fa-solid fa-user-group"></i> Data Karyawan</span>
+                <i class="fa-solid fa-chevron-down small ms-2"></i>
+            </a>
+            <div class="collapse show ps-3" id="menuKaryawan">
+                <a href="/master-karyawan" class="nav-link py-2 small {% if active_menu == 'master_karyawan' %}active{% endif %}">
+                    <i class="fa-solid fa-id-badge me-1"></i> Master Karyawan
+                </a>
+                <a href="/karyawan-resign" class="nav-link py-2 small {% if active_menu == 'karyawan_resign' %}active{% endif %}">
+                    <i class="fa-solid fa-user-slash me-1"></i> Karyawan Resign
+                </a>
+                <a href="/departemen-jabatan" class="nav-link py-2 small {% if active_menu == 'departemen_jabatan' %}active{% endif %}">
+                    <i class="fa-solid fa-sitemap me-1"></i> Departemen &amp; Jabatan
+                </a>
+            </div>
+        </div>
+
+        <!-- 3. ABSENSI -->
+        <a href="/absensi-admin" class="nav-link {% if active_menu == 'absensi' %}active{% endif %}">
+            <i class="fa-solid fa-calendar-check"></i> Absensi
+        </a>
+
+        <!-- 4. APPROVAL CUTI & IZIN -->
+        <a href="/approval-cuti" class="nav-link {% if active_menu == 'approval' %}active{% endif %}">
+            <i class="fa-solid fa-clipboard-check"></i> Approval Cuti &amp; Izin
+        </a>
+
+        <!-- 5. MANAJEMEN KONTRAK (Superadmin, HRD, Admin) -->
+        <a href="/manajemen-kontrak" class="nav-link role-menu {% if active_menu == 'manajemen_kontrak' %}active{% endif %} {% if not is_hr_or_super %}d-none{% endif %}" data-roles="superadmin,hrd,admin">
+            <i class="fa-solid fa-clock-rotate-left"></i> Manajemen Kontrak
+        </a>
+
+        <!-- 6. PAYROLL GAJI (Superadmin, HRD, Admin) -->
+        <a href="/payroll-gaji" class="nav-link role-menu {% if active_menu == 'payroll' %}active{% endif %} {% if not is_hr_or_super %}d-none{% endif %}" data-roles="superadmin,hrd,admin">
+            <i class="fa-solid fa-file-invoice-dollar"></i> Payroll Gaji
+        </a>
+
+        <!-- 7. KPI (HRD/Superadmin kelola penuh; Direktur & Manager lihat Laporan KPI) -->
+        <a href="/kpi-admin" class="nav-link role-menu {% if active_menu == 'kpi' %}active{% endif %} {% if not is_kpi_viewer %}d-none{% endif %}" data-roles="superadmin,hrd,admin,direktur,manager">
+            <i class="fa-solid fa-chart-line"></i>
+            <span id="menuKpiLabel">{% if raw_session_role in ['direktur', 'manager'] %}Laporan KPI{% else %}Manajemen KPI{% endif %}</span>
+        </a>
+
+        <!-- 8. MANAJEMEN AKUN (Eksklusif Superadmin) -->
+        <a href="/manajemen-user" class="nav-link py-2 small role-menu {% if active_menu == 'manajemen_user' %}active{% endif %} {% if not is_superadmin %}d-none{% endif %}" data-roles="superadmin">
+            <i class="fa-solid fa-users-gear me-1"></i> Manajemen Akun
+        </a>
+    </div>
+</nav>
+
+<div id="content-wrapper">
+    <header class="top-navbar d-flex align-items-center justify-content-between">
+        <div class="top-navbar-left d-flex align-items-center gap-2 min-w-0">
+            <button class="btn btn-light d-lg-none flex-shrink-0" type="button" onclick="toggleSidebar()" aria-label="Buka Menu">
+                <i class="fa-solid fa-bars fs-5"></i>
+            </button>
+            <h5 class="mb-0 text-secondary fw-bold">{% block page_title %}HRIS Portal{% endblock %}</h5>
+        </div>
+        <div class="top-navbar-right d-flex align-items-center gap-3">
+            <span class="badge bg-light text-dark p-2 border system-status-badge">
+                <i class="fa-solid fa-circle text-success me-1"></i> System Online
+            </span>
+            <div id="topNavbarUserName" class="fw-semibold text-dark">Administrator</div>
+            <button type="button" onclick="handleLogout()" class="btn btn-outline-danger btn-sm fw-bold shadow-sm btn-logout">
+                <i class="fa-solid fa-right-from-bracket me-1"></i> Keluar
+            </button>
+        </div>
+    </header>
+
+    <div class="container-fluid p-4">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    if (sidebar) {
+        sidebar.classList.toggle('active');
+        sidebar.classList.toggle('show');
+    }
+    if (overlay) {
+        overlay.classList.toggle('active');
+        overlay.classList.toggle('show');
+    }
+}
+
+function normalizeRoleKey(roleStr) {
+    const r = String(roleStr || '').trim().toLowerCase();
+    if (r.includes('superadmin') || r.includes('super admin')) return 'superadmin';
+    if (r.includes('direktur') || r.includes('director')) return 'direktur';
+    if (r.includes('manager') || r.includes('manajer')) return 'manager';
+    if (r.includes('hrd')) return 'hrd';
+    if (r.includes('supervisor') || r.includes('spv')) return 'supervisor';
+    if (r.includes('admin')) return 'admin';
+    return r;
+}
+
+function applyUserSessionUI(user) {
+    if (!user || typeof user !== 'object') return;
+
+    const nameEl = document.getElementById('topNavbarUserName');
+    const rawName = String(user.nama_lengkap || user.nama || user.username || '').trim();
+    if (nameEl && rawName && rawName.toLowerCase() !== 'tamu') {
+        nameEl.textContent = rawName;
+    }
+
+    const roleKey = normalizeRoleKey(user.role || user.user_role);
+    if (!roleKey) return;
+
+    document.querySelectorAll('.role-menu').forEach((el) => {
+        const allowed = String(el.getAttribute('data-roles') || '')
+            .split(',')
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+
+        if (allowed.includes(roleKey)) {
+            el.classList.remove('d-none');
+        } else {
+            el.classList.add('d-none');
+        }
+    });
+
+    const kpiLabel = document.getElementById('menuKpiLabel');
+    if (kpiLabel) {
+        kpiLabel.textContent = ['direktur', 'manager'].includes(roleKey) ? 'Laporan KPI' : 'Manajemen KPI';
+    }
+}
+
+(async function initSessionUI() {
+    try {
+        const cached = localStorage.getItem('hris_user');
+        if (cached) {
+            applyUserSessionUI(JSON.parse(cached));
+        }
+    } catch (_) {}
+
+    try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        const data = await res.json();
+        if (data && data.success && data.user) {
+            localStorage.setItem('hris_user', JSON.stringify(data.user));
+            applyUserSessionUI(data.user);
+        }
+    } catch (_) {}
+})();
+
+async function handleLogout() {
+    if (!confirm('Apakah Anda yakin ingin keluar dari sistem?')) return;
+    localStorage.removeItem('hris_user');
+    try {
+        await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+    } catch (_) {}
+    window.location.href = '/login';
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

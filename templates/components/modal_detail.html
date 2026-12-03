@@ -1,0 +1,100 @@
+<!-- Modal Detail Karyawan & Log Riwayat Lengkap -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-id-card-clip me-2"></i>Detail Informasi & Riwayat Karyawan Lengkap
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-light">
+                
+                <!-- Kartu Biodata Profil Lengkap -->
+                <div class="card border-0 shadow-sm p-4 mb-4 rounded-4 bg-white">
+                    <div class="d-flex align-items-center gap-3 mb-3 border-bottom pb-3">
+    <div id="detAvatarContainer">
+        <div class="avatar-circle bg-primary text-white fs-3 fw-bold rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 60px; height: 60px;" id="detInitial">OP</div>
+    </div>
+    <div>
+        <h4 class="fw-bold text-dark mb-0" id="detNama">-</h4>
+        <p class="text-muted mb-0 small"><span id="detNik">-</span> &bull; <span class="badge bg-info text-dark" id="detStatus">-</span></p>
+    </div>
+</div>
+
+                    <!-- Grid Informasi Lengkap Semua Data Karyawan -->
+                    <div class="row g-3 small">
+                        <div class="col-md-6">
+                            <span class="text-muted d-block fw-semibold">Jabatan / Departemen</span>
+                            <span class="fw-bold text-dark fs-6" id="detJabatan">-</span>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted d-block fw-semibold">Jenis Kelamin</span>
+                            <span class="fw-bold text-dark fs-6" id="detGender">-</span>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted d-block fw-semibold">Tanggal Lahir</span>
+                            <span class="fw-bold text-dark" id="detTglLahir">-</span>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted d-block fw-semibold">Pendidikan Terakhir</span>
+                            <span class="fw-bold text-dark" id="detPendidikan">-</span>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted d-block fw-semibold">Tanggal Diterima / Bergabung</span>
+                            <span class="fw-bold text-dark" id="detTglDiterima">-</span>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted d-block fw-semibold">Tanggal Berakhir Kontrak</span>
+                            <span class="fw-bold text-danger" id="detTglBerakhir">-</span>
+                        </div>
+                        <!-- Sisa Jatah Cuti dimasukkan ke dalam grid agar sejajar rapi -->
+                        <div class="col-md-6">
+                            <span class="text-muted d-block fw-semibold">Sisa Jatah Cuti Tahunan</span>
+                            <span class="fw-bold text-primary fs-6" id="detailJatahCuti">12 Hari</span>
+                        </div>
+                        <div class="col-12">
+                            <span class="text-muted d-block fw-semibold">Alamat / Tempat Tinggal</span>
+                            <span class="fw-bold text-dark" id="detAlamat">-</span>
+                        </div>
+                    </div>
+                    
+                </div>
+
+                <!-- Tabel Log Riwayat Kehadiran & GPS Spesifik -->
+                <div class="card border-0 shadow-sm p-4 rounded-4 bg-white">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>Log Riwayat Kehadiran & Lokasi GPS
+                        </h6>
+                        <span class="badge bg-light text-secondary border">Spesifik Karyawan</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0 text-center" style="font-size: 0.85rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="py-2">Tanggal</th>
+                                    <th class="py-2">Shift</th>
+                                    <th class="py-2">Masuk</th>
+                                    <th class="py-2">Foto Masuk</th>
+                                    <th class="py-2">Keluar</th>
+                                    <th class="py-2">Foto Keluar</th>
+                                    <th class="py-2">Status</th>
+                                    <th class="py-2">GPS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detAbsensiTableBody">
+                                <tr><td colspan="8" class="text-center py-3 text-muted">Memuat riwayat absensi...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer bg-white rounded-bottom-4 border-top">
+                <button type="button" class="btn btn-secondary btn-sm fw-semibold px-4" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>

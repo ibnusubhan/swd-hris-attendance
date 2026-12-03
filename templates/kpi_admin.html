@@ -1,0 +1,752 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS System - Dashboard & Laporan KPI{% endblock %}
+{% block page_title %}Dashboard & Laporan KPI{% endblock %}
+
+{% block content %}
+{% set raw_role = (session.get('role') or '') | lower %}
+{% set can_input_kpi = (can_input_kpi is defined and can_input_kpi) or (raw_role in ['hrd', 'superadmin', 'admin']) %}
+
+<div id="kpiRoleBanner" class="alert {% if can_input_kpi %}alert-primary{% else %}alert-info{% endif %} border-0 shadow-sm rounded-4 py-2 px-3 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 small">
+    <div id="kpiRoleBannerText">
+        <i class="fa-solid {% if can_input_kpi %}fa-user-check{% else %}fa-chart-pie{% endif %} me-2"></i>
+        {% if can_input_kpi %}
+            <strong>Mode Input &amp; Kelola KPI (HRD):</strong> Kelola quiz <strong>2x/bulan</strong> (Sesi 1 &amp; Sesi 2), <strong>20 soal random</strong> per quiz dari bank soal (target 500 soal), rekap KPI bulanan, dan laporan KPI.
+        {% else %}
+            <strong>Mode Dashboard Laporan KPI ({{ session.get('role') or 'Viewer' }}):</strong> Anda dapat memantau ringkasan performa, rata-rata per departemen, dan rekap nilai KPI karyawan. Input &amp; perubahan nilai KPI dikelola khusus oleh <strong>HRD</strong>.
+        {% endif %}
+    </div>
+    <span id="kpiRoleBadge" class="badge {% if can_input_kpi %}bg-primary{% else %}bg-secondary{% endif %} align-self-start align-self-md-center">
+        Role: {{ session.get('role') or 'Viewer' }}
+    </span>
+</div>
+
+<div class="row g-4">
+    <!-- KOLOM KIRI: KHUSUS HRD / SUPERADMIN -->
+    {% if can_input_kpi %}
+    <div id="panelInputKpi" class="col-lg-5">
+        <!-- 1. PENGATURAN QUIZ OTOMATIS (2X / BULAN, 20 SOAL RANDOM) -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-sliders me-2 text-success"></i>Pengaturan Quiz Otomatis (2x / Bulan)
+                    </h6>
+                    <p class="text-muted small mb-0">Jadwal <strong>2x per bulan</strong> (Sesi 1 &amp; Sesi 2) dengan <strong>20 soal acak</strong> per sesi untuk portal karyawan.</p>
+                </div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">2x / Bulan • 20 Soal</span>
+            </div>
+
+            <form id="formQuizConfig" class="row g-2 mt-1">
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Frekuensi / Bulan</label>
+                    <input type="text" class="form-control form-control-sm bg-light fw-semibold" value="2x / Bulan (Sesi 1 &amp; 2)" readonly>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Jumlah Soal / Quiz</label>
+                    <input type="text" class="form-control form-control-sm bg-light fw-semibold" value="20 Soal Random" readonly>
+                </div>
+                <div class="col-4">
+                    <label class="form-label small fw-bold mb-1">Soal Sikap</label>
+                    <input type="number" id="cfgSoalSikap" class="form-control form-control-sm" min="0" max="20" value="7">
+                </div>
+                <div class="col-4">
+                    <label class="form-label small fw-bold mb-1">Soal Produktivitas</label>
+                    <input type="number" id="cfgSoalProd" class="form-control form-control-sm" min="0" max="20" value="7">
+                </div>
+                <div class="col-4">
+                    <label class="form-label small fw-bold mb-1">Soal Kualitas</label>
+                    <input type="number" id="cfgSoalKual" class="form-control form-control-sm" min="0" max="20" value="6">
+                </div>
+                <div class="col-12 d-grid mt-2">
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                        <i class="fa-solid fa-check me-1"></i>Simpan Aturan Random 20 Soal
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 2. REKAP & SIMPAN KPI BULANAN -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-chart-line me-2 text-primary"></i>Rekap &amp; Simpan KPI Bulanan
+                    </h6>
+                    <p class="text-muted small mb-0">Kehadiran otomatis dari absensi bulan terpilih; 3 aspek lain tersinkron dari Quiz 2x/bulan.</p>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="syncAutoKpi()">
+                    <i class="fa-solid fa-rotate me-1"></i>Hitung Ulang
+                </button>
+            </div>
+
+            <form id="formKpi" class="row g-2 mt-2">
+                <div class="col-md-7">
+                    <label class="form-label small fw-bold mb-1">Karyawan *</label>
+                    <select id="kpiKaryawanId" class="form-select form-select-sm" onchange="syncAutoKpi()" required>
+                        <option value="">-- Pilih Karyawan --</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold mb-1">Periode Bulan *</label>
+                    <input type="month" id="kpiPeriode" class="form-control form-control-sm" value="2026-11" onchange="syncAutoKpi()" required>
+                </div>
+
+                <div class="col-12">
+                    <div id="infoKehadiranOtomatis" class="alert alert-info py-2 px-3 small mb-1 rounded-3">
+                        Pilih karyawan &amp; bulan untuk menarik data absensi otomatis.
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Kehadiran (Otomatis)</label>
+                    <input type="number" id="skorKehadiran" class="form-control form-control-sm kpi-input bg-light fw-bold" min="0" max="100" step="0.01" value="100" readonly>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Sikap &amp; Disiplin (Quiz)</label>
+                    <input type="number" id="skorDisiplin" class="form-control form-control-sm kpi-input" min="0" max="100" step="0.5" value="85" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Produktivitas (Quiz)</label>
+                    <input type="number" id="skorProduktivitas" class="form-control form-control-sm kpi-input" min="0" max="100" step="0.5" value="85" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Kualitas Kerja (Quiz)</label>
+                    <input type="number" id="skorKualitas" class="form-control form-control-sm kpi-input" min="0" max="100" step="0.5" value="85" required>
+                </div>
+
+                <div class="col-12">
+                    <div class="p-2 bg-light rounded-3 border d-flex justify-content-between align-items-center small">
+                        <span class="text-muted fw-semibold">Skor Akhir &amp; Predikat:</span>
+                        <span class="fw-bold text-primary" id="previewSkorKpi">88.75 • Baik (B)</span>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label small fw-bold mb-1">Catatan Evaluasi Bulanan</label>
+                    <textarea id="kpiCatatan" class="form-control form-control-sm" rows="2" placeholder="Catatan kesimpulan bulanan (opsional)"></textarea>
+                </div>
+
+                <div class="col-12 d-grid mt-2">
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Simpan Rekap KPI Bulanan
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 3. BANK SOAL QUIZ (TARGET 500 SOAL RANDOM) -->
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-database me-2 text-dark"></i>Bank Soal Quiz (Target 500 Soal)
+                    </h6>
+                    <p class="text-muted small mb-0" id="bankSoalCounterText">Tersimpan: 0 / 500 soal</p>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="seedSampleSoal()">
+                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Isi 20 Contoh
+                </button>
+            </div>
+
+            <div class="progress mb-3" style="height: 8px;">
+                <div id="bankSoalProgressBar" class="progress-bar bg-primary" role="progressbar"></div>
+            </div>
+
+            <form id="formTambahSoal" class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Aspek KPI</label>
+                    <select id="soalAspek" class="form-select form-select-sm">
+                        <option value="SIKAP">Sikap &amp; Disiplin</option>
+                        <option value="PRODUKTIVITAS">Produktivitas</option>
+                        <option value="KUALITAS">Kualitas Kerja</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-bold mb-1">Jawaban Benar</label>
+                    <select id="soalJawabanBenar" class="form-select form-select-sm">
+                        <option value="A">Opsi A</option>
+                        <option value="B">Opsi B</option>
+                        <option value="C">Opsi C</option>
+                        <option value="D">Opsi D</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <textarea id="soalPertanyaan" class="form-control form-control-sm" rows="2" placeholder="Tulis pertanyaan quiz..." required></textarea>
+                </div>
+                <div class="col-6"><input type="text" id="opsiA" class="form-control form-control-sm" placeholder="Opsi A" required></div>
+                <div class="col-6"><input type="text" id="opsiB" class="form-control form-control-sm" placeholder="Opsi B" required></div>
+                <div class="col-6"><input type="text" id="opsiC" class="form-control form-control-sm" placeholder="Opsi C" required></div>
+                <div class="col-6"><input type="text" id="opsiD" class="form-control form-control-sm" placeholder="Opsi D" required></div>
+                <div class="col-12 d-grid">
+                    <button type="submit" class="btn btn-dark btn-sm fw-semibold">
+                        <i class="fa-solid fa-plus me-1"></i>Tambah Soal ke Bank Soal
+                    </button>
+                </div>
+            </form>
+
+            <hr class="my-3">
+            <label class="form-label small fw-bold mb-1">Import Massal CSV (Untuk 500 Soal Sekaligus)</label>
+            <div class="text-muted mb-1" style="font-size: 0.72rem;">
+                Format per baris: <code>ASPEK,Pertanyaan,Opsi A,Opsi B,Opsi C,Opsi D,A/B/C/D,Bobot</code>
+            </div>
+            <textarea id="importCsvText" class="form-control form-control-sm mb-2" rows="3" placeholder="SIKAP,Contoh soal sikap?,Jawaban A,Jawaban B,Jawaban C,Jawaban D,A,1"></textarea>
+            <div class="d-flex gap-2">
+                <input type="file" id="importCsvFile" accept=".csv,.txt" class="form-control form-control-sm" onchange="handleCsvFileSelected(event)">
+                <button type="button" class="btn btn-outline-primary btn-sm fw-semibold text-nowrap" onclick="importSoalCsv()">
+                    <i class="fa-solid fa-file-import me-1"></i>Import CSV
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- KOLOM KANAN / UTAMA: DASHBOARD LAPORAN & REKAP KPI -->
+    <div id="panelLaporanKpi" class="{% if can_input_kpi %}col-lg-7{% else %}col-12{% endif %}">
+        <!-- RINGKASAN STATISTIK LAPORAN KPI -->
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="text-muted small fw-semibold">Karyawan Dinilai</div>
+                    <div class="fs-4 fw-bold text-dark mt-1" id="kpiStatDinilai">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="text-muted small fw-semibold">Rata-Rata KPI</div>
+                    <div class="fs-4 fw-bold text-primary mt-1" id="kpiStatRataTotal">0.00</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="text-muted small fw-semibold">Rata-Rata Hadir</div>
+                    <div class="fs-4 fw-bold text-info mt-1" id="kpiStatRataHadir">0.00</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="text-muted small fw-semibold">Predikat A (≥90)</div>
+                    <div class="fs-4 fw-bold text-success mt-1" id="kpiStatSangatBaik">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REKAP PER DEPARTEMEN -->
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="fw-bold text-dark small">
+                    <i class="fa-solid fa-building me-2 text-secondary"></i>Ringkasan Rata-Rata KPI per Departemen
+                </div>
+                <span class="text-muted" style="font-size: 0.75rem;">Urutan nilai tertinggi</span>
+            </div>
+            <div id="kpiDeptSummary" class="row g-2">
+                <div class="col-12 text-muted small">Memuat ringkasan departemen...</div>
+            </div>
+        </div>
+
+        <!-- TABEL REKAP PENILAIAN KPI -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-list-check me-2 text-dark"></i>Laporan &amp; Rekap Penilaian KPI Karyawan
+                    </h6>
+                    <p class="text-muted small mb-0">Daftar nilai KPI tersimpan per periode bulan &amp; departemen.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="month" id="filterPeriodeKpi" class="form-control form-control-sm" style="width: 155px;" onchange="loadKpiDashboard()">
+                    <select id="filterDeptKpi" class="form-select form-select-sm" style="width: 165px;" onchange="loadKpiDashboard()">
+                        <option value="ALL">Semua Departemen</option>
+                    </select>
+                    <input type="text" id="filterSearchKpi" class="form-control form-control-sm" style="width: 185px;" placeholder="Cari nama / NIK..." oninput="loadKpiDashboard()">
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0 small">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th>Karyawan</th>
+                            <th class="text-center">Periode</th>
+                            <th class="text-center">Hadir</th>
+                            <th class="text-center">Sikap</th>
+                            <th class="text-center">Prod</th>
+                            <th class="text-center">Kual</th>
+                            <th class="text-center">Total</th>
+                            <th class="text-center">Predikat</th>
+                            <th class="text-center kpi-action-col" style="width: 50px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kpiTableBody">
+                        <tr><td colspan="10" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat laporan KPI...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if can_input_kpi %}
+        <!-- DAFTAR BANK SOAL TERSEDIA -->
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-book-open me-2 text-primary"></i>Daftar Soal di Bank Soal
+                    </h6>
+                    <p class="text-muted small mb-0" id="bankSoalBreakdown">Sikap: 0 • Produktivitas: 0 • Kualitas: 0</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <select id="filterAspekSoal" class="form-select form-select-sm" style="width: 150px;" onchange="loadBankSoal()">
+                        <option value="ALL">Semua Aspek</option>
+                        <option value="SIKAP">Sikap</option>
+                        <option value="PRODUKTIVITAS">Produktivitas</option>
+                        <option value="KUALITAS">Kualitas</option>
+                    </select>
+                    <input type="text" id="filterSearchSoal" class="form-control form-control-sm" style="width: 180px;" placeholder="Cari soal..." oninput="loadBankSoal()">
+                </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 340px; overflow-y: auto;">
+                <table class="table table-bordered table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 45px;">No</th>
+                            <th style="width: 120px;">Aspek</th>
+                            <th>Pertanyaan</th>
+                            <th class="text-center" style="width: 70px;">Kunci</th>
+                            <th class="text-center" style="width: 55px;">Hapus</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bankSoalTableBody">
+                        <tr><td colspan="5" class="text-center py-3 text-muted">Memuat bank soal...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CAN_INPUT_KPI = Boolean(document.getElementById('panelInputKpi'));
+
+function toggleKpiActionColumn(showAction) {
+    document.querySelectorAll('.kpi-action-col').forEach((el) => {
+        if (showAction) {
+            el.classList.remove('d-none');
+        } else {
+            el.classList.add('d-none');
+        }
+    });
+}
+
+function applyClientRoleDisplay(roleVal) {
+    const cleanRole = String(roleVal || '').trim();
+    if (!cleanRole || cleanRole.toLowerCase() === 'guest' || cleanRole.toLowerCase() === 'viewer') return;
+
+    const badgeEl = document.getElementById('kpiRoleBadge');
+    const textEl = document.getElementById('kpiRoleBannerText');
+    const isHrd = ['hrd', 'superadmin', 'admin'].includes(cleanRole.toLowerCase());
+
+    if (badgeEl) {
+        badgeEl.textContent = 'Role: ' + cleanRole;
+        badgeEl.className = 'badge ' + (isHrd ? 'bg-primary' : 'bg-info text-dark') + ' align-self-start align-self-md-center';
+    }
+
+    if (textEl && !CAN_INPUT_KPI) {
+        textEl.innerHTML = '<i class="fa-solid fa-chart-pie me-2"></i><strong>Mode Dashboard Laporan KPI (' + cleanRole + '):</strong> Anda dapat memantau ringkasan performa, rata-rata per departemen, dan rekap nilai KPI karyawan. Input &amp; perubahan nilai KPI dikelola khusus oleh <strong>HRD</strong>.';
+    }
+}
+
+async function syncKpiRoleFromSession() {
+    try {
+        const cached = localStorage.getItem('hris_user');
+        if (cached) {
+            const parsed = JSON.parse(cached);
+            if (parsed && parsed.role) applyClientRoleDisplay(parsed.role);
+        }
+    } catch (_) {}
+
+    try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        const data = await res.json();
+        if (data && data.success && data.user && data.user.role) {
+            applyClientRoleDisplay(data.user.role);
+        }
+    } catch (_) {}
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    toggleKpiActionColumn(CAN_INPUT_KPI);
+    await syncKpiRoleFromSession();
+
+    if (CAN_INPUT_KPI) {
+        await loadQuizConfig();
+        await loadKaryawanDropdown();
+        updatePreviewKpi();
+        await syncAutoKpi();
+        await loadBankSoal();
+
+        document.querySelectorAll('.kpi-input').forEach(el => {
+            el.addEventListener('input', updatePreviewKpi);
+        });
+
+        document.getElementById('formQuizConfig').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/api/kpi/quiz/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    frekuensi_per_bulan: 2,
+                    jumlah_soal_per_quiz: 20,
+                    soal_sikap: document.getElementById('cfgSoalSikap').value,
+                    soal_produktivitas: document.getElementById('cfgSoalProd').value,
+                    soal_kualitas: document.getElementById('cfgSoalKual').value,
+                    aktif_untuk_karyawan: true
+                })
+            });
+            const json = await res.json();
+            alert(json.message || 'Konfigurasi quiz disimpan.');
+        });
+
+        document.getElementById('formKpi').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                karyawan_id: document.getElementById('kpiKaryawanId').value,
+                periode: document.getElementById('kpiPeriode').value.trim(),
+                auto_kehadiran: true,
+                skor_kehadiran: document.getElementById('skorKehadiran').value,
+                skor_disiplin: document.getElementById('skorDisiplin').value,
+                skor_produktivitas: document.getElementById('skorProduktivitas').value,
+                skor_kualitas: document.getElementById('skorKualitas').value,
+                catatan: document.getElementById('kpiCatatan').value.trim()
+            };
+
+            const res = await fetch('/api/kpi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(payload)
+            });
+            const json = await res.json();
+            alert(json.message || (json.success ? 'Tersimpan.' : 'Gagal menyimpan.'));
+            if (json.success) {
+                document.getElementById('kpiCatatan').value = '';
+                loadKpiDashboard();
+            }
+        });
+
+        document.getElementById('formTambahSoal').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/api/kpi/quiz/soal', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    aspek: document.getElementById('soalAspek').value,
+                    jawaban_benar: document.getElementById('soalJawabanBenar').value,
+                    pertanyaan: document.getElementById('soalPertanyaan').value.trim(),
+                    opsi_a: document.getElementById('opsiA').value.trim(),
+                    opsi_b: document.getElementById('opsiB').value.trim(),
+                    opsi_c: document.getElementById('opsiC').value.trim(),
+                    opsi_d: document.getElementById('opsiD').value.trim()
+                })
+            });
+            const json = await res.json();
+            alert(json.message || 'Soal disimpan.');
+            if (json.success) {
+                document.getElementById('soalPertanyaan').value = '';
+                document.getElementById('opsiA').value = '';
+                document.getElementById('opsiB').value = '';
+                document.getElementById('opsiC').value = '';
+                document.getElementById('opsiD').value = '';
+                loadBankSoal();
+            }
+        });
+    }
+
+    await loadKpiDashboard();
+});
+
+async function loadQuizConfig() {
+    try {
+        const res = await fetch('/api/kpi/quiz/config', { credentials: 'include' });
+        const json = await res.json();
+        if (json.success && json.config) {
+            document.getElementById('cfgSoalSikap').value = json.config.soal_sikap ?? 7;
+            document.getElementById('cfgSoalProd').value = json.config.soal_produktivitas ?? 7;
+            document.getElementById('cfgSoalKual').value = json.config.soal_kualitas ?? 6;
+        }
+    } catch (_) {}
+}
+
+function handleCsvFileSelected(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        document.getElementById('importCsvText').value = String(ev.target.result || '');
+    };
+    reader.readAsText(file);
+}
+
+async function importSoalCsv() {
+    const csvText = document.getElementById('importCsvText').value.trim();
+    if (!csvText) {
+        alert('Pilih file CSV atau tempelkan baris soal CSV terlebih dahulu.');
+        return;
+    }
+    const res = await fetch('/api/kpi/quiz/soal/import-csv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ csv_text: csvText })
+    });
+    const json = await res.json();
+    alert(json.message || 'Selesai import CSV.');
+    if (json.success) {
+        document.getElementById('importCsvText').value = '';
+        loadBankSoal();
+    }
+}
+
+async function seedSampleSoal() {
+    const res = await fetch('/api/kpi/quiz/soal/seed-sample', { method: 'POST', credentials: 'include' });
+    const json = await res.json();
+    alert(json.message || 'Selesai.');
+    if (json.success) loadBankSoal();
+}
+
+async function loadBankSoal() {
+    const aspek = encodeURIComponent(document.getElementById('filterAspekSoal')?.value || 'ALL');
+    const search = encodeURIComponent(document.getElementById('filterSearchSoal')?.value.trim() || '');
+    const tbody = document.getElementById('bankSoalTableBody');
+    if (!tbody) return;
+
+    try {
+        const res = await fetch('/api/kpi/quiz/soal?aspek=' + aspek + '&search=' + search + '&limit=200', { credentials: 'include' });
+        const json = await res.json();
+        if (!json.success) return;
+
+        const st = json.stats || {};
+        const totalSoal = Number(st.total_soal || 0);
+        const pct = Math.min(100, Math.round((totalSoal / 500) * 100));
+
+        const counterEl = document.getElementById('bankSoalCounterText');
+        const barEl = document.getElementById('bankSoalProgressBar');
+        const breakdownEl = document.getElementById('bankSoalBreakdown');
+
+        if (counterEl) counterEl.textContent = 'Tersimpan: ' + totalSoal + ' / 500 soal (' + pct + '%)';
+        if (barEl) barEl.style.width = pct + '%';
+        if (breakdownEl) breakdownEl.textContent = 'Sikap: ' + (st.total_sikap || 0) + ' • Produktivitas: ' + (st.total_produktivitas || 0) + ' • Kualitas: ' + (st.total_kualitas || 0);
+
+        const rows = json.data || [];
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">Belum ada soal di bank soal. Klik "Isi 20 Contoh" atau Import CSV.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map((q, idx) =>
+            '<tr>' +
+                '<td class="text-center">' + (idx + 1) + '</td>' +
+                '<td><span class="badge bg-secondary">' + q.aspek + '</span></td>' +
+                '<td>' + q.pertanyaan + '</td>' +
+                '<td class="text-center fw-bold text-success">' + q.jawaban_benar + '</td>' +
+                '<td class="text-center">' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusSoal(' + q.id + ')">' +
+                        '<i class="fa-solid fa-trash"></i>' +
+                    '</button>' +
+                '</td>' +
+            '</tr>'
+        ).join('');
+    } catch (_) {}
+}
+
+async function hapusSoal(id) {
+    if (!confirm('Hapus soal ini dari bank soal?')) return;
+    const res = await fetch('/api/kpi/quiz/soal/' + id, { method: 'DELETE', credentials: 'include' });
+    const json = await res.json();
+    if (json.success) loadBankSoal();
+}
+
+function getPredikatLabel(avg) {
+    if (avg >= 90) return 'Sangat Baik (A)';
+    if (avg >= 75) return 'Baik (B)';
+    if (avg >= 60) return 'Cukup (C)';
+    return 'Perlu Pembinaan (D)';
+}
+
+function updatePreviewKpi() {
+    if (!CAN_INPUT_KPI) return;
+    const h = Number(document.getElementById('skorKehadiran').value) || 0;
+    const d = Number(document.getElementById('skorDisiplin').value) || 0;
+    const p = Number(document.getElementById('skorProduktivitas').value) || 0;
+    const k = Number(document.getElementById('skorKualitas').value) || 0;
+    const avg = ((h + d + p + k) / 4).toFixed(2);
+    document.getElementById('previewSkorKpi').textContent = avg + ' • ' + getPredikatLabel(Number(avg));
+}
+
+async function syncAutoKpi() {
+    if (!CAN_INPUT_KPI) return;
+    const empId = document.getElementById('kpiKaryawanId').value;
+    const periode = document.getElementById('kpiPeriode').value.trim();
+    const infoBox = document.getElementById('infoKehadiranOtomatis');
+
+    if (!empId || !periode) return;
+
+    try {
+        const res = await fetch('/api/kpi/auto-hitung?karyawan_id=' + encodeURIComponent(empId) + '&periode=' + encodeURIComponent(periode), { credentials: 'include' });
+        const json = await res.json();
+        if (!json.success) {
+            infoBox.innerHTML = '<span class="text-danger">' + (json.message || 'Gagal menghitung otomatis.') + '</span>';
+            return;
+        }
+
+        const d = json.kehadiran?.detail || {};
+        document.getElementById('skorKehadiran').value = Number(json.kehadiran?.skor ?? 100).toFixed(2);
+        infoBox.innerHTML = '<strong>Absensi (' + (d.rentang || periode) + '):</strong> Hadir ' + (d.hadir || 0) + ', Terlambat ' + (d.terlambat || 0) + ', Alpha <strong>' + (d.alpha || 0) + '</strong>, Izin/Sakit/Cuti ' + (d.izin_sakit_cuti || 0) + ' • <strong>Quiz tersimpan: ' + (json.quiz_count || 0) + '/2 sesi</strong>.';
+
+        if (json.quiz_count > 0 && json.rata_quiz) {
+            document.getElementById('skorDisiplin').value = json.rata_quiz.skor_disiplin;
+            document.getElementById('skorProduktivitas').value = json.rata_quiz.skor_produktivitas;
+            document.getElementById('skorKualitas').value = json.rata_quiz.skor_kualitas;
+        }
+        updatePreviewKpi();
+    } catch (err) {
+        infoBox.innerHTML = '<span class="text-danger">Gagal terhubung ke layanan hitung otomatis.</span>';
+    }
+}
+
+async function loadKaryawanDropdown() {
+    const sel = document.getElementById('kpiKaryawanId');
+    if (!sel) return;
+    try {
+        const res = await fetch('/api/karyawan', { credentials: 'include' });
+        const json = await res.json();
+        const rows = Array.isArray(json.data) ? json.data : [];
+        sel.innerHTML = '<option value="">-- Pilih Karyawan --</option>' +
+            rows.map(k => '<option value="' + k.id + '">' + k.nama_lengkap + ' (' + (k.nik || '-') + ')</option>').join('');
+        if (rows.length > 0 && !sel.value) {
+            sel.value = rows[0].id;
+        }
+    } catch (_) {}
+}
+
+function populateDeptFilter(byDept) {
+    const sel = document.getElementById('filterDeptKpi');
+    if (!sel) return;
+    const currentVal = sel.value || 'ALL';
+    const depts = (byDept || []).map(d => d.departemen).filter(Boolean);
+    sel.innerHTML = '<option value="ALL">Semua Departemen</option>' +
+        depts.map(d => '<option value="' + d + '">' + d + '</option>').join('');
+    if (depts.includes(currentVal)) {
+        sel.value = currentVal;
+    }
+}
+
+function renderDeptSummary(byDept) {
+    const box = document.getElementById('kpiDeptSummary');
+    if (!box) return;
+    if (!byDept || byDept.length === 0) {
+        box.innerHTML = '<div class="col-12 text-muted small">Belum ada rekap KPI per departemen.</div>';
+        return;
+    }
+
+    box.innerHTML = byDept.map(d => {
+        const avg = Number(d.rata_skor || 0);
+        const cls = avg >= 90 ? 'text-success' : (avg >= 75 ? 'text-primary' : (avg >= 60 ? 'text-warning' : 'text-danger'));
+        return (
+            '<div class="col-6 col-md-4 col-xl-3">' +
+                '<div class="border rounded-3 p-2 bg-light h-100">' +
+                    '<div class="fw-bold text-dark text-truncate">' + d.departemen + '</div>' +
+                    '<div class="d-flex justify-content-between align-items-baseline mt-1">' +
+                        '<span class="fw-bold ' + cls + '">' + avg.toFixed(2) + '</span>' +
+                        '<span class="text-muted" style="font-size: 0.72rem;">' + d.jumlah + ' orang</span>' +
+                    '</div>' +
+                '</div>' +
+            '</div>'
+        );
+    }).join('');
+}
+
+async function loadKpiDashboard() {
+    const periode = encodeURIComponent(document.getElementById('filterPeriodeKpi').value.trim());
+    const departemen = encodeURIComponent(document.getElementById('filterDeptKpi').value || 'ALL');
+    const search = encodeURIComponent(document.getElementById('filterSearchKpi').value.trim());
+    const tbody = document.getElementById('kpiTableBody');
+    const colCount = CAN_INPUT_KPI ? 10 : 9;
+
+    try {
+        const res = await fetch('/api/kpi/dashboard?periode=' + periode + '&departemen=' + departemen + '&search=' + search, { credentials: 'include' });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+            tbody.innerHTML = '<tr><td colspan="' + colCount + '" class="text-center py-4 text-danger">' + (json.message || 'Gagal memuat laporan KPI.') + '</td></tr>';
+            return;
+        }
+
+        if (json.role) applyClientRoleDisplay(json.role);
+
+        const st = json.summary || {};
+        document.getElementById('kpiStatDinilai').textContent = st.jumlah_dinilai ?? 0;
+        document.getElementById('kpiStatRataTotal').textContent = Number(st.rata_total ?? 0).toFixed(2);
+        document.getElementById('kpiStatRataHadir').textContent = Number(st.rata_kehadiran ?? 0).toFixed(2);
+        document.getElementById('kpiStatSangatBaik').textContent = st.sangat_baik ?? 0;
+
+        populateDeptFilter(json.by_departemen || []);
+        renderDeptSummary(json.by_departemen || []);
+
+        const rows = json.data || [];
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="' + colCount + '" class="text-center py-4 text-muted">Belum ada data rekap KPI tersimpan.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+            const skor = Number(r.total_skor || 0);
+            const badgeClass = skor >= 90 ? 'bg-success' : (skor >= 75 ? 'bg-primary' : (skor >= 60 ? 'bg-warning text-dark' : 'bg-danger'));
+            const aksiCell = CAN_INPUT_KPI
+                ? '<td class="text-center kpi-action-col">' +
+                        '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusKpi(' + r.id + ')">' +
+                            '<i class="fa-solid fa-trash"></i>' +
+                        '</button>' +
+                   '</td>'
+                : '';
+
+            return (
+                '<tr>' +
+                    '<td class="text-center fw-semibold">' + (idx + 1) + '</td>' +
+                    '<td>' +
+                        '<div class="fw-bold text-dark">' + (r.nama_lengkap || '-') + '</div>' +
+                        '<div class="text-muted" style="font-size:0.72rem;">' + (r.nik || '-') + ' • ' + (r.departemen || '-') + ' • ' + (r.jabatan || '-') + '</div>' +
+                    '</td>' +
+                    '<td class="text-center"><span class="badge bg-secondary">' + r.periode + '</span></td>' +
+                    '<td class="text-center fw-semibold">' + r.skor_kehadiran + '</td>' +
+                    '<td class="text-center">' + r.skor_disiplin + '</td>' +
+                    '<td class="text-center">' + r.skor_produktivitas + '</td>' +
+                    '<td class="text-center">' + r.skor_kualitas + '</td>' +
+                    '<td class="text-center fw-bold text-dark">' + skor.toFixed(2) + '</td>' +
+                    '<td class="text-center"><span class="badge ' + badgeClass + '">' + r.predikat + '</span></td>' +
+                    aksiCell +
+                '</tr>'
+            );
+        }).join('');
+
+        toggleKpiActionColumn(CAN_INPUT_KPI);
+    } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="' + colCount + '" class="text-center py-4 text-danger">Gagal memuat laporan KPI.</td></tr>';
+    }
+}
+
+async function hapusKpi(id) {
+    if (!CAN_INPUT_KPI) return;
+    if (!confirm('Hapus data penilaian KPI ini?')) return;
+    const res = await fetch('/api/kpi/' + id, { method: 'DELETE', credentials: 'include' });
+    const json = await res.json();
+    alert(json.message || 'Selesai.');
+    if (json.success) loadKpiDashboard();
+}
+</script>
+{% endblock %}

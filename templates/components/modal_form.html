@@ -1,0 +1,79 @@
+<div class="modal fade" id="formModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold" id="formModalTitle">Tambah Karyawan Baru</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-light">
+                <form id="karyawanForm" enctype="multipart/form-data">
+                    <input type="hidden" id="empId">
+                    <div class="row g-3">
+                        
+                        <!-- Bagian Upload & Preview Foto Profil -->
+                        <div class="col-12 text-center mb-2">
+                            <label class="form-label d-block fw-semibold text-secondary small">FOTO PROFIL KARYAWAN</label>
+                            <div class="mb-2">
+                                <img id="previewFotoProfil" src="https://via.placeholder.com/100" alt="Preview Foto" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+                            </div>
+                            <input type="file" id="inputFotoProfil" class="form-control form-control-sm mx-auto" style="max-width: 280px;" accept="image/*" onchange="previewAndConvertFoto(this)">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">NIK (No. KTP)</label>
+                            <input type="text" class="form-control" id="formNik" required>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Nama Lengkap</label>
+                            <input type="text" class="form-control" id="formNama" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Jenis Kelamin</label>
+                            <select class="form-select" id="formGender" required>
+                                <option value="LAKI - LAKI">LAKI - LAKI</option>
+                                <option value="PEREMPUAN">PEREMPUAN</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tanggal Lahir</label>
+                            <input type="date" class="form-control" id="formTglLahir">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Jabatan</label>
+                            <input type="text" class="form-control" id="formJabatan" placeholder="OPERATOR / STAFF / SPV">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Pendidikan</label>
+                            <input type="text" class="form-control" id="formPendidikan" placeholder="SMK / SMA / S1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Status Kepegawaian</label>
+                            <select class="form-select" id="formStatus" required>
+                                <option value="PKWT">PKWT</option>
+                                <option value="PKWTT">PKWTT</option>
+                                <option value="MAGANG">MAGANG</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tanggal Diterima</label>
+                            <input type="date" class="form-control" id="formTglDiterima">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-danger">Tanggal Berakhir Kontrak</label>
+                            <input type="date" class="form-control border-danger-subtle" id="formTglBerakhir">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Alamat Lengkap</label>
+                            <textarea class="form-control" id="formAlamat" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-white rounded-bottom-4 border-top">
+                <button type="button" class="btn btn-secondary btn-sm fw-semibold px-3" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary btn-sm fw-semibold px-4" onclick="saveKaryawan()">Simpan Data</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}HRIS System - Manajemen Kontrak{% endblock %}
+{% block page_title %}Manajemen Kontrak{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="fa-solid fa-file-signature me-2 text-primary"></i>Monitoring &amp; Perpanjangan Kontrak Kerja
+            </h5>
+            <p class="text-muted small mb-0">Pantau masa berlaku kontrak PKWT, Magang, dan Yayasan, peringatan H-30, serta pengangkatan ke PKWTT.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <select id="kontrakFilter" class="form-select form-select-sm" style="width: 210px;" onchange="loadKontrakList()">
+                <option value="ALL">Semua Kontrak Aktif</option>
+                <option value="EXPIRING">Akan Habis (≤ 30 Hari)</option>
+                <option value="EXPIRED">Sudah Lewat Jatuh Tempo</option>
+                <option value="UNSET">Belum Diatur Tanggal Habis</option>
+            </select>
+            <div class="input-group input-group-sm" style="width: 260px;">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                <input type="text" id="kontrakSearch" class="form-control" placeholder="Cari nama, NIK, jabatan..." oninput="loadKontrakList()">
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 small">
+            <thead class="table-dark">
+                <tr>
+                    <th class="text-center" style="width: 50px;">No</th>
+                    <th>NIK / NIP</th>
+                    <th>Nama Lengkap</th>
+                    <th>Departemen &amp; Jabatan</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Tgl Masuk</th>
+                    <th class="text-center">Tgl Habis Kontrak</th>
+                    <th class="text-center">Sisa Masa Kontrak</th>
+                    <th class="text-center" style="width: 140px;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="kontrakTableBody">
+                <tr><td colspan="9" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat data kontrak...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL PERPANJANG / UPDATE KONTRAK -->
+<div class="modal fade" id="modalUpdateKontrak" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-dark text-white rounded-top-4">
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Perpanjang / Ubah Status Kontrak</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formUpdateKontrak">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="editKontrakEmpId">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted mb-1">Nama Karyawan</label>
+                        <input type="text" id="editKontrakNama" class="form-control form-control-sm bg-light fw-bold" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Status Kepegawaian Baru</label>
+                        <select id="editKontrakStatus" class="form-select form-select-sm" onchange="toggleTglHabisInput()">
+                            <option value="PKWT">PKWT (Kontrak)</option>
+                            <option value="MAGANG">MAGANG</option>
+                            <option value="YAYASAN">YAYASAN</option>
+                            <option value="PKWTT">PKWTT (Angkat Karyawan Tetap)</option>
+                        </select>
+                    </div>
+                    <div class="mb-2" id="wrapTglHabisKontrak">
+                        <label class="form-label small fw-bold">Tanggal Habis Kontrak Baru</label>
+                        <input type="date" id="editKontrakTglHabis" class="form-control form-control-sm">
+                        <div class="d-flex gap-2 mt-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="tambahBulanKontrak(3)">+3 Bulan</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="tambahBulanKontrak(6)">+6 Bulan</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="tambahBulanKontrak(12)">+1 Tahun</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let modalKontrakInstance = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    modalKontrakInstance = new bootstrap.Modal(document.getElementById('modalUpdateKontrak'));
+    loadKontrakList();
+
+    document.getElementById('formUpdateKontrak').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editKontrakEmpId').value;
+        const payload = {
+            status_karyawan: document.getElementById('editKontrakStatus').value,
+            tgl_habis_kontrak: document.getElementById('editKontrakTglHabis').value
+        };
+
+        const res = await fetch(`/api/kontrak/${id}/update`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        alert(json.message);
+        if (json.success) {
+            modalKontrakInstance.hide();
+            loadKontrakList();
+        }
+    });
+});
+
+async function loadKontrakList() {
+    const filter = encodeURIComponent(document.getElementById('kontrakFilter').value);
+    const search = encodeURIComponent(document.getElementById('kontrakSearch').value.trim());
+    const tbody = document.getElementById('kontrakTableBody');
+
+    try {
+        const res = await fetch(`/api/kontrak?filter=${filter}&search=${search}`);
+        const json = await res.json();
+        const rows = json.data || [];
+
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada data kontrak sesuai filter.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+            let badgeSisa = '<span class="badge bg-secondary">Belum Diatur</span>';
+            if (r.sisa_hari !== null && r.sisa_hari !== undefined) {
+                if (r.sisa_hari < 0) {
+                    badgeSisa = `<span class="badge bg-danger">Lewat ${Math.abs(r.sisa_hari)} hari</span>`;
+                } else if (r.sisa_hari <= 30) {
+                    badgeSisa = `<span class="badge bg-warning text-dark">Sisa ${r.sisa_hari} hari</span>`;
+                } else {
+                    badgeSisa = `<span class="badge bg-success">Sisa ${r.sisa_hari} hari</span>`;
+                }
+            }
+
+            return `
+                <tr>
+                    <td class="text-center fw-semibold">${idx + 1}</td>
+                    <td>
+                        <code class="fw-bold text-dark">${r.nik || '-'}</code>
+                        ${r.nip ? `<div class="text-muted" style="font-size:0.72rem;">NIP: ${r.nip}</div>` : ''}
+                    </td>
+                    <td class="fw-bold text-dark">${r.nama_lengkap}</td>
+                    <td>
+                        <div class="fw-semibold">${r.jabatan}</div>
+                        <div class="text-muted" style="font-size:0.72rem;">${r.departemen}</div>
+                    </td>
+                    <td class="text-center"><span class="badge bg-primary">${r.status_karyawan}</span></td>
+                    <td class="text-center">${r.tgl_diterima || '-'}</td>
+                    <td class="text-center fw-semibold">${r.tgl_habis_kontrak || '-'}</td>
+                    <td class="text-center">${badgeSisa}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold py-1 px-2"
+                            onclick="openModalKontrak(${r.id}, '${(r.nama_lengkap || '').replace(/'/g, "\\'")}', '${r.status_karyawan}', '${r.tgl_habis_kontrak || ''}')">
+                            <i class="fa-solid fa-calendar-plus me-1"></i>Perpanjang
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-danger">Gagal memuat data kontrak.</td></tr>';
+    }
+}
+
+function openModalKontrak(id, nama, status, tglHabis) {
+    document.getElementById('editKontrakEmpId').value = id;
+    document.getElementById('editKontrakNama').value = nama;
+    document.getElementById('editKontrakStatus').value = status || 'PKWT';
+    document.getElementById('editKontrakTglHabis').value = tglHabis || '';
+    toggleTglHabisInput();
+    modalKontrakInstance.show();
+}
+
+function toggleTglHabisInput() {
+    const st = document.getElementById('editKontrakStatus').value;
+    document.getElementById('wrapTglHabisKontrak').style.display = (st === 'PKWTT') ? 'none' : 'block';
+}
+
+function tambahBulanKontrak(bulan) {
+    const input = document.getElementById('editKontrakTglHabis');
+    const base = input.value ? new Date(input.value) : new Date();
+    base.setMonth(base.getMonth() + bulan);
+    const y = base.getFullYear();
+    const m = String(base.getMonth() + 1).padStart(2, '0');
+    const d = String(base.getDate()).padStart(2, '0');
+    input.value = `${y}-${m}-${d}`;
+}
+</script>
+{% endblock %}
